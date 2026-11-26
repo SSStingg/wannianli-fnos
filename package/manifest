@@ -1,0 +1,14 @@
+appname               = wannianli
+version               = 1.0.8
+display_name          = 万年历
+desc                  = 公历农历对照、节日节气、历史上的今天，支持自定义提醒与节日提醒，提醒按时推送到 Telegram、钉钉或微信。本地运行，数据只存本机，无需登录，点开即用。
+platform              = x86
+source                = thirdparty
+maintainer            = SSStingg
+distributor           = SSStingg
+desktop_uidir         = ui
+desktop_applaunchname = wannianli.Application
+service_port          = 18791
+checkport             = true
+ctl_stop              = true
+micro_app             = true

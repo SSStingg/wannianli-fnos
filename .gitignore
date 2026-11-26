@@ -1,0 +1,5 @@
+# 编译产物与打包文件不入库，只推源码与 package 配置
+package/app/bin/wannianli
+src/wannianli-fnos
+wannianli.fpk
+*.fpk
