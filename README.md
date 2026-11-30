@@ -3,6 +3,18 @@
 把万年历（cal.31tu.com）移植为飞牛 OS 原生应用：桌面点开即用，不开新窗口，
 不占端口，走飞牛统一网关（内网/公网打开飞牛 APP 都能用）。
 
+## 截图
+
+![主界面](docs/screenshots/01-calendar.png)
+
+![历史上的今天与时辰吉凶](docs/screenshots/02-history-time.png)
+
+![提醒事项](docs/screenshots/03-reminders.png)
+
+![推送设置](docs/screenshots/04-push-settings.png)
+
+![添加提醒](docs/screenshots/05-add-reminder.png)
+
 ## 做法
 
 - **单 Go 二进制**（静态，约 15MB）：内嵌全部前端（日历、节日、历史页），
@@ -39,4 +51,5 @@
 
 ## 版本
 
+- v1.0.8（2026-11-27）：开发者/发布者改 SSStingg，TG 代理占位符改通用示例
 - v1.0.0（2026-11-26）：首版
