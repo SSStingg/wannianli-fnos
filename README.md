@@ -61,3 +61,7 @@
 
 - v1.0.8（2026-11-27）：当前版本
 - v1.0.0（2026-11-26）：首版
+
+## 开源协议
+
+GNU General Public License v3.0（GPL-3.0），见 [LICENSE](LICENSE)。
