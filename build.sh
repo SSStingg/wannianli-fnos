@@ -15,7 +15,7 @@ echo "== sync ARM package from x86 package (scripts/config, keep ARM binary + ma
 rsync -a --delete --exclude '/app/bin/wannianli' --exclude '/manifest' --exclude '/wannianli.fpk' package/ package-arm/
 sed -i 's/^platform[[:space:]]*= x86$/platform              = arm/' package-arm/manifest
 echo "== fnpack build (x86) =="
-"$FNPACK" build -d package
+(cd package && "$FNPACK" build -d .)
 echo "== fnpack build (ARM) =="
 (cd package-arm && "$FNPACK" build -d .)
 cp package/wannianli.fpk ./wannianli.fpk
