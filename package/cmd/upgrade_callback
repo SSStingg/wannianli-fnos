@@ -1,3 +1,16 @@
 #!/bin/bash
-
+# 从 root 运行时代升级到包用户运行：把 root 建的数据文件与目录归属改成应用用户，
+# 保证新版服务（包用户）能读写旧数据，避免静默丢数据。本脚本以 root 运行。
+if [ -n "${TRIM_DATA_SHARE_PATHS:-}" ]; then
+    DATA_DIR="${TRIM_DATA_SHARE_PATHS%%:*}"
+else
+    DATA_DIR="${TRIM_APPDEST}/shares/wannianli/data"
+fi
+if [ -d "$DATA_DIR" ]; then
+    chown -R "${TRIM_USERNAME}:${TRIM_GROUPNAME}" "$DATA_DIR" 2>/dev/null || true
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - upgrade: chown data dir $DATA_DIR to ${TRIM_USERNAME}" >> "${TRIM_PKGVAR}/info.log" 2>/dev/null || true
+fi
+if [ -d "${TRIM_APPDEST}" ]; then
+    chown "${TRIM_USERNAME}:${TRIM_GROUPNAME}" "${TRIM_APPDEST}" 2>/dev/null || true
+fi
 exit 0

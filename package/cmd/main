@@ -37,8 +37,11 @@ start_process() {
         return 0
     fi
     mkdir -p "${DATA_DIR}" "${TRIM_PKGVAR}"
-    log_msg "Starting wannianli (data=${DATA_DIR}) ..."
-    WL_DATA_DIR="${DATA_DIR}" WL_PORT="${PORT}" WL_SOCK="${TRIM_APPDEST}/app.sock" \
+    # 数据目录与 target 目录归应用用户所有，保证包用户运行的服务能读写数据、建 socket
+    chown "${TRIM_USERNAME}:${TRIM_GROUPNAME}" "${DATA_DIR}" "${TRIM_APPDEST}" 2>/dev/null || true
+    log_msg "Starting wannianli (data=${DATA_DIR}, user=${TRIM_USERNAME}) ..."
+    # 服务以包用户运行（最小权限），脚本本身仍为 root
+    runuser -u "${TRIM_USERNAME}" -- env "WL_DATA_DIR=${DATA_DIR}" "WL_PORT=${PORT}" "WL_SOCK=${TRIM_APPDEST}/app.sock" \
         "${TRIM_APPDEST}/bin/wannianli" >> "${LOG_FILE}" 2>&1 &
     printf "%s" "$!" > "${PID_FILE}"
     local i

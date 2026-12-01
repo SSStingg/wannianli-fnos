@@ -92,18 +92,30 @@ func newStore(dataDir string) *Store {
 func (s *Store) load() {
 	b, err := os.ReadFile(s.filePath)
 	if err != nil {
-		if !os.IsNotExist(err) {
-			log.Printf("[store] read %s: %v，尝试备份", s.filePath, err)
+		if os.IsNotExist(err) {
+			// 全新安装，无数据文件，从空开始
+			if bb, err2 := os.ReadFile(s.bakPath); err2 == nil {
+				if err := json.Unmarshal(bb, s); err == nil {
+					log.Printf("[store] 已从备份 %s 恢复", s.bakPath)
+					s.ensureDefaults()
+					return
+				}
+				log.Printf("[store] 备份也损坏，从空开始")
+			}
+			return
 		}
+		// 主文件存在但读不了（多半是权限/归属问题），先试备份
+		log.Printf("[store] read %s: %v，尝试备份", s.filePath, err)
 		if bb, err2 := os.ReadFile(s.bakPath); err2 == nil {
 			if err := json.Unmarshal(bb, s); err == nil {
 				log.Printf("[store] 已从备份 %s 恢复", s.bakPath)
 				s.ensureDefaults()
 				return
 			}
-			log.Printf("[store] 备份也损坏，从空开始")
+			log.Printf("[store] 备份也损坏")
 		}
-		return
+		// 主文件与备份都存在但都读不了，拒绝空启动，避免静默丢数据
+		log.Fatalf("[store] 数据文件存在但无法读取（主：%v），请检查文件归属与权限，拒绝空启动", err)
 	}
 	if err := json.Unmarshal(b, s); err != nil {
 		log.Printf("[store] %s 解析失败（%v），尝试备份", s.filePath, err)
