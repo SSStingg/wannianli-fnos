@@ -59,8 +59,13 @@ func matches(r *Reminder, d time.Time) bool {
 		dim := daysInMonth(d.Year(), int(d.Month()))
 		return r.MonthEnd && *r.Day > dim && d.Day() == dim
 	case "yearly":
-		return r.Month != nil && r.Day != nil &&
-			int(d.Month()) == *r.Month && d.Day() == *r.Day
+		if r.Month == nil || r.Day == nil {
+			return false
+		}
+		if r.Lunar {
+			return lunarYearlyMatches(*r.Month, *r.Day, d)
+		}
+		return int(d.Month()) == *r.Month && d.Day() == *r.Day
 	case "once":
 		return r.Rdate != nil && dateStr(d) == *r.Rdate
 	}
@@ -242,7 +247,11 @@ func (s *Store) processRetries(now time.Time) int {
 }
 
 func (s *Store) checkDue() int {
-	now := nowBj()
+	return s.checkDueWithNow(nowBj())
+}
+
+// checkDueWithNow：checkDue 的可注入时间版本（测试用 now 注入，生产用 nowBj）。
+func (s *Store) checkDueWithNow(now time.Time) int {
 	windowStart := now.Add(-dueWindow)
 	sent := 0
 
@@ -271,6 +280,14 @@ func (s *Store) checkDue() int {
 					continue
 				}
 				text := fmt.Sprintf("【万年历提醒】\n内容：%s\n时间：%s %s", rr.Title, eventDate.Format("2006/01/02"), rr.Rtime)
+				if rr.Rtype == "yearly" && rr.Lunar && rr.Month != nil && rr.Day != nil {
+					// 农历提醒在时间后附农历月日；当月无此日被提前时，标注实际触发的那一天
+					if fd, ok := lunarYearlyFireDay(*rr.Month, *rr.Day, eventDate); ok {
+						if lbl := lunarDateCN(*rr.Month, fd); lbl != "" {
+							text = fmt.Sprintf("【万年历提醒】\n内容：%s\n时间：%s（%s） %s", rr.Title, eventDate.Format("2006/01/02"), lbl, rr.Rtime)
+						}
+					}
+				}
 				fires = append(fires, dueFire{rr.ID, fireKey, rr.Title, "reminder", text})
 			}
 		}

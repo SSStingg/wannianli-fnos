@@ -181,7 +181,13 @@ func validateReminder(body map[string]interface{}) (*Reminder, string) {
 		if !dayOK || day < 1 || day > 31 {
 			return nil, "几号不对（1-31）"
 		}
-		if day > daysInMonth(2024, month) {
+		if lb, ok := asBool(body["lunar"]); ok && lb {
+			// 农历每月最多 30 天，没有 31 号
+			if day > 30 {
+				return nil, "农历每月最多 30 天，没有 31 号"
+			}
+			r.Lunar = true
+		} else if day > daysInMonth(2024, month) {
 			return nil, "这个月没有这一天"
 		}
 		r.Month = &month
@@ -284,6 +290,28 @@ func (s *Store) handleGet(w http.ResponseWriter, r *http.Request, p string) {
 			"wechat": map[string]interface{}{
 				"sendkey_set": s.getSetting("wechat_sendkey") != "",
 			},
+			"bark": map[string]interface{}{
+				"server": func() string {
+					if v := s.getSetting("bark_server"); v != "" {
+						return v
+					}
+					return "https://api.day.app"
+				}(),
+				"key_set": s.getSetting("bark_key") != "",
+				// 多 Key 管理：数量与每条 Key 的尾号（供前端区分各行，真实 Key 永不回显）
+				"key_count": len(parseBarkKeys(s.getSetting("bark_key"))),
+				"key_hints": func() []string {
+					var hints []string
+					for _, k := range parseBarkKeys(s.getSetting("bark_key")) {
+						if len(k) > 4 {
+							hints = append(hints, k[len(k)-4:])
+						} else {
+							hints = append(hints, k)
+						}
+					}
+					return hints
+				}(),
+			},
 		})
 	default:
 		errResp(w, 404, "不存在")
@@ -309,7 +337,7 @@ func (s *Store) handlePost(w http.ResponseWriter, r *http.Request, p string) {
 	}
 	if p == "/api/settings/telegram/test" || p == "/api/settings/push/test" {
 		cfg := s.snapshotPushConfig()
-		if ch, ok := body["channel"].(string); ok && (ch == "telegram" || ch == "dingtalk" || ch == "wechat") {
+		if ch, ok := body["channel"].(string); ok && (ch == "telegram" || ch == "dingtalk" || ch == "wechat" || ch == "bark") {
 			cfg.channel = ch
 		}
 		if p == "/api/settings/telegram/test" {
@@ -340,6 +368,20 @@ func (s *Store) handlePost(w http.ResponseWriter, r *http.Request, p string) {
 		if wc, ok := body["wechat"].(map[string]interface{}); ok {
 			if v, ok := wc["sendkey"].(string); ok && v != "" && !isMaskedSecret(v) {
 				cfg.wechatSendkey = strings.TrimSpace(v)
+			}
+		}
+		if bk, ok := body["bark"].(map[string]interface{}); ok {
+			if v, ok := bk["server"].(string); ok && v != "" {
+				cfg.barkServer = normalizeBarkServer(v)
+			}
+			if v, ok := bk["key"].(string); ok && v != "" {
+				// 多行表单：掩码项按顺序保留已存 Key，与保存路径同一套合并逻辑，
+				// 测试推送才与界面上的行数一致（单个掩码 + 存了 3 条 = 只测第 1 条）
+				if !validBarkKeysSubmitted(v) {
+					jsonResp(w, 200, map[string]interface{}{"ok": false, "error": "Bark 设备 Key 格式不对"})
+					return
+				}
+				cfg.barkKey = mergeBarkKeys(s.getSetting("bark_key"), v)
 			}
 		}
 		sentOK, errMsg := sendPushWith(cfg, "【万年历提醒】测试推送：如果收到这条消息，说明推送已配好。")
@@ -402,7 +444,7 @@ func (s *Store) handlePost(w http.ResponseWriter, r *http.Request, p string) {
 		okResp(w, nil)
 	case "/api/settings/push":
 		if ch, ok := body["channel"].(string); ok {
-			if ch == "telegram" || ch == "dingtalk" || ch == "wechat" {
+			if ch == "telegram" || ch == "dingtalk" || ch == "wechat" || ch == "bark" {
 				s.setSetting("push_channel", ch)
 			}
 		}
@@ -457,6 +499,33 @@ func (s *Store) handlePost(w http.ResponseWriter, r *http.Request, p string) {
 						return
 					}
 					s.setSetting("wechat_sendkey", v)
+				}
+			}
+		}
+		if bk, ok := body["bark"].(map[string]interface{}); ok {
+			if _, ok := bk["server"]; ok {
+				v, _ := bk["server"].(string)
+				v = normalizeBarkServer(v)
+				if v != "" && !validBarkServer(v) {
+					errResp(w, 400, "Bark 服务器地址不合法")
+					return
+				}
+				s.setSetting("bark_server", v)
+			}
+			if _, ok := bk["key"]; ok {
+				v, _ := bk["key"].(string)
+				v = strings.TrimSpace(v)
+				if v == "" {
+					// 行全删了 = 清空
+					s.setSetting("bark_key", "")
+				} else {
+					// 多行表单：掩码项按顺序保留已存 Key（删掉的行自然不出现），新 Key 追加。
+					// 注意不能把单个掩码当“未改动”：存了 3 条、只剩 1 行掩码就是删了 2 条。
+					if !validBarkKeysSubmitted(v) {
+						errResp(w, 400, "Bark 设备 Key 格式不对")
+						return
+					}
+					s.setSetting("bark_key", mergeBarkKeys(s.getSetting("bark_key"), v))
 				}
 			}
 		}

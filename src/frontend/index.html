@@ -246,6 +246,18 @@
 
       .pref-note { font-size: 12.5px; line-height: 1.65; color: #8a6d3b; background: #fdf6e3; border: 1px solid #f0e2b6; border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
       .pref-note b { color: #6b5316; }
+      .lunar-check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #333; cursor: pointer; }
+      .lunar-check input { accent-color: #d2514c; width: 16px; height: 16px; cursor: pointer; }
+      .lunar-hint { font-size: 12px; color: #8b8b8a; margin-left: 8px; }
+      .bark-key-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+      .bark-key-head label { margin-bottom: 0; }
+      .bark-key-add { flex: none; width: 30px; height: 30px; border-radius: 8px; border: #d8d5d2 1px solid; background: #fff; color: #d2514c; font-size: 18px; line-height: 1; cursor: pointer; font-family: inherit; }
+      .bark-key-add:hover { border-color: #d2514c; }
+      .bark-key-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+      .bark-key-row input { flex: 1; min-width: 0; }
+      .bark-key-hint { flex: none; font-size: 12px; color: #8b8b8a; white-space: nowrap; }
+      .bark-key-del { flex: none; width: 38px; height: 38px; border-radius: 8px; border: #d8d5d2 1px solid; background: #fff; color: #999; font-size: 16px; line-height: 1; cursor: pointer; font-family: inherit; }
+      .bark-key-del:hover { border-color: #d2514c; color: #d2514c; }
       /* 日历提醒小旗与预览浮框 */
       #calendar .day { position: relative; }
       .rem-flag { position: absolute; top: 4px; right: 5px; width: 14px; height: 14px; line-height: 0; pointer-events: none; }
@@ -996,6 +1008,10 @@
               <select id="remDay"></select>
             </div>
           </div>
+          <div class="fld" id="fldLunar" hidden>
+            <label class="lunar-check"><input type="checkbox" id="remLunar" /> 农历</label>
+            <span class="lunar-hint">勾选后按农历月日提醒（如农历生日）；闰月不触发</span>
+          </div>
           <div class="pref-note" id="leapNote" hidden>提示：2 月 29 日只在闰年才有，非闰年不会触发这条提醒，只有闰年才会推送。</div>
           <div class="fld" id="fldDay" hidden>
             <label for="remDayOnly">几号</label>
@@ -1046,6 +1062,7 @@
           <label class="push-channel-opt"><input type="radio" name="pushChannel" value="telegram" checked /> Telegram</label>
           <label class="push-channel-opt"><input type="radio" name="pushChannel" value="dingtalk" /> 钉钉</label>
           <label class="push-channel-opt"><input type="radio" name="pushChannel" value="wechat" /> 微信</label>
+          <label class="push-channel-opt"><input type="radio" name="pushChannel" value="bark" /> Bark</label>
         </div>
 
         <div class="push-panel" data-channel-panel="telegram" id="panelTelegram">
@@ -1086,6 +1103,24 @@
             <div class="fld">
               <label for="wxSendKey">Server酱 SendKey</label>
               <input type="password" id="wxSendKey" placeholder="在 Server酱 官网获取 SendKey" autocomplete="off" />
+            </div>
+          </div>
+        </div>
+
+        <div class="push-panel" data-channel-panel="bark" id="panelBark" hidden>
+          <div class="push-panel-head"><span>Bark 配置</span><span class="push-acc-state" id="stateBark">未配置</span></div>
+          <div class="push-panel-body" id="accBark">
+            <div class="fld">
+              <label for="barkServer">服务器地址</label>
+              <input type="text" id="barkServer" placeholder="https://api.day.app，自建服务填自己的地址" autocomplete="off" />
+            </div>
+            <div class="fld">
+              <div class="bark-key-head">
+                <label>设备 Key</label>
+                <button type="button" class="bark-key-add" id="barkKeyAdd" title="增加一个 Key">+</button>
+              </div>
+              <div id="barkKeyList"></div>
+              <span class="lunar-hint">一条提醒同时推给多人：点 + 增加一行，每行一个 Key；点 × 删掉那一行</span>
             </div>
           </div>
         </div>
@@ -1209,7 +1244,7 @@
     </div>
 
     <!-- 页脚版本号：随 manifest 版本一起改 -->
-    <div class="app-version">v1.0.10</div>
+    <div class="app-version">v1.0.11</div>
 
     <div class="cal-tooltip" id="calTooltip" hidden></div>
     <div class="inline-confirm-mask" id="monthEndMask" hidden>
@@ -1310,6 +1345,20 @@
             return false;
           }
           if (r.type === "yearly") {
+            if (r.lunar === 1 || r.lunar === true || r.lunar === "1") {
+              // 农历每年：把公历日换算成农历再比对；getMonth() 为负数表示闰月，闰月不触发。
+              // 农历 30 日而当月只有 29 天时，当月最后一天（次日农历初一）触发。
+              var lunar = Solar.fromYmd(y, mo, da).getLunar();
+              if (lunar.getMonth() < 0) return false;
+              if (lunar.getMonth() !== Number(r.month)) return false;
+              if (lunar.getDay() === Number(r.day)) return true;
+              if (Number(r.day) === 30 && lunar.getDay() === 29) {
+                var tomorrow = new Date(y, mo - 1, da + 1);
+                var lunarTomorrow = Solar.fromYmd(tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate()).getLunar();
+                if (lunarTomorrow.getDay() === 1) return true;
+              }
+              return false;
+            }
             if (Number(r.month) !== mo) return false;
             var wd = Number(r.day);
             if (da === wd) return true;
@@ -2340,7 +2389,7 @@
           if (r.type === "daily") s = "每天 " + t;
           else if (r.type === "weekly") s = "每星期" + WEEK_CH[Number(r.weekday) || 0] + " " + t;
           else if (r.type === "monthly") s = "每月 " + r.day + " 号 " + t + ((r.month_end === 1 || r.month_end === true) ? " · 无此号时月末提前" : "");
-          else if (r.type === "yearly") s = "每年 " + r.month + " 月 " + r.day + " 号 " + t;
+          else if (r.type === "yearly") s = "每年 " + ((r.lunar === 1 || r.lunar === true) ? "农历 " : "") + r.month + " 月 " + r.day + " 号 " + t;
           else if (r.type === "once") s = (r.date || "") + " " + t + "（一次）";
           var adv = ADVANCE_TXT[r.advance] || ADVANCE_TXT.none;
           if (adv !== "当天提醒") s += " · " + adv;
@@ -2444,6 +2493,7 @@
             title: r.title, type: r.type, time: r.time, weekday: r.weekday,
             day: r.day, month: r.month, date: r.date, advance: (ADV_LABELS[r.advance] ? r.advance : "none"),
             month_end: (r.month_end === 1 || r.month_end === true) ? 1 : 0,
+            lunar: (r.lunar === 1 || r.lunar === true) ? 1 : 0,
             enabled: tgl.checked
           };
           api("PUT", "/api/reminders/" + encodeURIComponent(r.id), body).then(function () {
@@ -2463,15 +2513,45 @@
           $("fldMonthDay").hidden = type !== "yearly";
           $("fldDay").hidden = type !== "monthly";
           $("fldDate").hidden = type !== "once";
+          syncLunarUI();
+        }
+        // 农历勾选：只在每年时显示；勾选后几号最多到 30（农历每月最多 30 天），
+        // 取消后恢复到 31。重建选项时保留当前号数，超限则夹到 30。
+        function syncLunarUI() {
+          var isYearly = $("remType").value === "yearly";
+          $("fldLunar").hidden = !isYearly;
+          if (isYearly) {
+            var lunar = $("remLunar").checked;
+            var cur = Number($("remDay").value) || 1;
+            var max = lunar ? 30 : 31;
+            var html = "";
+            for (var d = 1; d <= max; d++) html += '<option value="' + d + '">' + d + " 号</option>";
+            $("remDay").innerHTML = html;
+            if (cur > max) cur = max;
+            $("remDay").value = String(cur);
+          }
           syncLeapNote();
         }
         // 每年 2 月 29 日专属提示：只在闰年才有这一天，非闰年不会触发
+        // 农历 30 日专属提示：当月只有 29 天的年份，提前到当月最后一天提醒
         function syncLeapNote() {
+          var note = $("leapNote");
+          if ($("remType").value === "yearly" && $("remLunar").checked) {
+            if ($("remDay").value === "30") {
+              note.textContent = "提示：农历 30 日在有些年份不存在（当月只有 29 天），那一年会提前到当月最后一天提醒。";
+              note.hidden = false;
+            } else {
+              note.hidden = true;
+            }
+            return;
+          }
+          note.textContent = "提示：2 月 29 日只在闰年才有，非闰年不会触发这条提醒，只有闰年才会推送。";
           var show = $("remType").value === "yearly" && $("remMonth").value === "2" && $("remDay").value === "29";
-          $("leapNote").hidden = !show;
+          note.hidden = !show;
         }
         $("remType").addEventListener("change", syncTypeFields);
         $("remMonth").addEventListener("change", syncLeapNote);
+        $("remLunar").addEventListener("change", syncLunarUI);
         // 每月用的几号（remDayOnly）和每年用的几号（remDay）是两个下拉：
         // 任改其一就同步另一个，保证切换类型后显示出来的那个几号就是
         // 用户刚选的值，保存时读显示字段不会读到残留的默认值。
@@ -2493,6 +2573,7 @@
           $("remMonth").value = r && r.month ? String(r.month) : String(new Date().getMonth() + 1);
           $("remDay").value = r && r.day ? String(r.day) : String(new Date().getDate());
           $("remDayOnly").value = r && r.day ? String(r.day) : String(new Date().getDate());
+          $("remLunar").checked = !!(r && (r.lunar === 1 || r.lunar === true || r.lunar === "1"));
           if (r && r.date) $("remDate").value = r.date;
           else {
             var t = new Date();
@@ -2565,7 +2646,7 @@
           }
           if (type === "weekly") body.weekday = Number($("remWeekday").value);
           if (type === "monthly") body.day = Number($("remDayOnly").value);
-          if (type === "yearly") { body.month = Number($("remMonth").value); body.day = Number($("remDay").value); }
+          if (type === "yearly") { body.month = Number($("remMonth").value); body.day = Number($("remDay").value); body.lunar = $("remLunar").checked ? 1 : 0; }
           if (type === "once") {
             if (!$("remDate").value) { setMsg($("remMsg"), "先选日期。", "err"); return; }
             body.date = $("remDate").value;
@@ -2628,8 +2709,8 @@
         $("prefFestival").addEventListener("change", savePreferences);
         $("prefTerm").addEventListener("change", savePreferences);
 
-        // ---------- 推送设置（Telegram / 钉钉 / 微信 Server酱） ----------
-        var pushConfigured = { telegram: false, dingtalk: false, wechat: false };
+        // ---------- 推送设置（Telegram / 钉钉 / 微信 Server酱 / Bark） ----------
+        var pushConfigured = { telegram: false, dingtalk: false, wechat: false, bark: false };
         // 已配置的密钥在输入框里显示为掩码：只表示“已配”，不是真实值，保存时绝不当真值发出去
         var SECRET_MASK = "***********";
         var dingSecretSet = false;
@@ -2640,7 +2721,72 @@
         // 保存时据此判断所选渠道相对已保存状态有没有被改动过。没改动时
         // 「保存并关闭」不该被未配置校验拦截，直接关弹窗即可。
         var pushSnapshot = null;
-        var CHANNEL_NAMES = { telegram: "Telegram", dingtalk: "钉钉", wechat: "微信" };
+        var CHANNEL_NAMES = { telegram: "Telegram", dingtalk: "钉钉", wechat: "微信", bark: "Bark" };
+        // Bark 多 Key 行：已保存的 Key 条数（loadPush 从接口读），与每条 Key 的尾号
+        // （供区分各行，真实 Key 永不回显）；新行无尾号。
+        var barkKeyCount = 0;
+        var barkKeyHints = [];
+        function barkKeyInputs() {
+          return Array.prototype.slice.call(document.querySelectorAll("#barkKeyList .bark-key-input"));
+        }
+        // 收集各行 Key：有内容的行用逗号连接（含掩码项，后端按顺序对应回已存 Key）；
+        // 一行内容都没有返回 ""（= 清空，保存时后端清掉全部 Key）。
+        function collectBarkKeys() {
+          var vals = [];
+          barkKeyInputs().forEach(function (inp) {
+            var v = inp.value.trim();
+            if (v) vals.push(v);
+          });
+          return vals.join(",");
+        }
+        function syncBarkKeyDelButtons() {
+          var rows = document.querySelectorAll("#barkKeyList .bark-key-row");
+          rows.forEach(function (r) {
+            var del = r.querySelector(".bark-key-del");
+            if (del) del.style.display = rows.length > 1 ? "" : "none";
+          });
+        }
+        function addBarkKeyRow(value, hint) {
+          var row = document.createElement("div");
+          row.className = "bark-key-row";
+          var input = document.createElement("input");
+          input.type = "password";
+          input.className = "bark-key-input";
+          input.placeholder = "在 Bark App 内复制推送 Key";
+          input.autocomplete = "off";
+          input.value = value || "";
+          input.addEventListener("focus", function () {
+            if (this.value === SECRET_MASK) this.select();
+          });
+          row.appendChild(input);
+          if (hint) {
+            var hs = document.createElement("span");
+            hs.className = "bark-key-hint";
+            hs.textContent = "尾号 " + hint;
+            row.appendChild(hs);
+          }
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "bark-key-del";
+          del.textContent = "×";
+          del.title = "删掉这一行";
+          del.addEventListener("click", function () {
+            row.remove();
+            syncBarkKeyDelButtons();
+          });
+          row.appendChild(del);
+          $("barkKeyList").appendChild(row);
+          syncBarkKeyDelButtons();
+          return input;
+        }
+        function renderBarkKeyRows() {
+          var list = $("barkKeyList");
+          list.innerHTML = "";
+          var n = barkKeyCount > 0 ? barkKeyCount : 1;
+          for (var i = 0; i < n; i++) {
+            addBarkKeyRow(barkKeyCount > 0 ? SECRET_MASK : "", barkKeyHints[i] || "");
+          }
+        }
         function selectedChannel() {
           var checked = document.querySelector('input[name="pushChannel"]:checked');
           return checked ? checked.value : "telegram";
@@ -2687,22 +2833,30 @@
           return "";
         }
         // 密钥框回填：已配置显示掩码，未配置留空（保留占位提示）；真实密钥永不回显
+        // Bark 服务器地址不是密钥，显示真实值（未配过则默认官方地址）
+        // Bark Key 是多行：已保存几条就显示几行掩码，未配置显示一行空行
         function syncSecretFields() {
           $("tgToken").value = pushConfigured.telegram ? SECRET_MASK : "";
           $("dingWebhook").value = pushConfigured.dingtalk ? SECRET_MASK : "";
           $("wxSendKey").value = pushConfigured.wechat ? SECRET_MASK : "";
           $("dingSecret").value = dingSecretSet ? SECRET_MASK : "";
+          renderBarkKeyRows();
         }
         // 点进掩码框时全选，输入新值直接覆盖，不会把星号拼进新密钥里
+        // Bark Key 行是动态生成的，focus 处理在 addBarkKeyRow 里挂
         ["tgToken", "dingWebhook", "dingSecret", "wxSendKey"].forEach(function (id) {
           $(id).addEventListener("focus", function () {
             if (this.value === SECRET_MASK) this.select();
           });
         });
+        $("barkKeyAdd").addEventListener("click", function () {
+          var inp = addBarkKeyRow("");
+          inp.focus();
+        });
         function updatePushStatus() {
           var names = [];
-          ["telegram", "dingtalk", "wechat"].forEach(function (ch) {
-            var el = $(ch === "telegram" ? "stateTelegram" : ch === "dingtalk" ? "stateDingtalk" : "stateWechat");
+          ["telegram", "dingtalk", "wechat", "bark"].forEach(function (ch) {
+            var el = $(ch === "telegram" ? "stateTelegram" : ch === "dingtalk" ? "stateDingtalk" : ch === "wechat" ? "stateWechat" : "stateBark");
             if (el) {
               el.textContent = pushConfigured[ch] ? "已配置" : "未配置";
               el.className = "push-acc-state" + (pushConfigured[ch] ? " ok" : "");
@@ -2750,18 +2904,23 @@
             var chatId = pushChatId(data);
             if (chatId) $("tgChat").value = chatId;
             if (data.telegram && data.telegram.proxy) $("tgProxy").value = data.telegram.proxy;
+            if (data.bark && data.bark.server) $("barkServer").value = String(data.bark.server);
+            else if (!$("barkServer").value) $("barkServer").value = "https://api.day.app";
             // 状态严格按接口标记：Telegram 须 bot_token_set 且 Chat ID 非空；
-            // 钉钉看 webhook_set，微信看 sendkey_set
+            // 钉钉看 webhook_set，微信看 sendkey_set，Bark 看 key_set
             pushConfigured.telegram = pushFlag(data, "telegram", "bot_token_set") && !!($("tgChat").value.trim() || chatId);
             pushConfigured.dingtalk = pushFlag(data, "dingtalk", "webhook_set");
             pushConfigured.wechat = pushFlag(data, "wechat", "sendkey_set");
+            pushConfigured.bark = pushFlag(data, "bark", "key_set");
             dingSecretSet = pushFlag(data, "dingtalk", "secret_set");
+            barkKeyCount = (data.bark && typeof data.bark.key_count === "number") ? data.bark.key_count : (pushConfigured.bark ? 1 : 0);
+            barkKeyHints = (data.bark && Array.isArray(data.bark.key_hints)) ? data.bark.key_hints : [];
             syncSecretFields();
             updatePushStatus();
-            pushSnapshot = { chatId: $("tgChat").value, proxy: $("tgProxy").value };
+            pushSnapshot = { chatId: $("tgChat").value, proxy: $("tgProxy").value, barkServer: $("barkServer").value, barkKeys: collectBarkKeys() };
           }).catch(function () {
             updatePushStatus();
-            pushSnapshot = { chatId: $("tgChat").value, proxy: $("tgProxy").value };
+            pushSnapshot = { chatId: $("tgChat").value, proxy: $("tgProxy").value, barkServer: $("barkServer").value, barkKeys: collectBarkKeys() };
             $("pushStatus").textContent = "推送状态：读取失败（服务暂不可用），可直接填写后保存。";
           });
         }
@@ -2796,6 +2955,11 @@
             if (wh !== null) { body.webhook = wh; body.webhook_url = wh; }
             if (sec !== null) body.secret = sec;
             body.config = cfgD;
+          } else if (ch === "bark") {
+            var cfgB = { server: $("barkServer").value.trim() };
+            cfgB.key = collectBarkKeys();
+            body.bark = cfgB;
+            body.config = cfgB;
           } else {
             var cfgW = {};
             var sk = secretToSend($("wxSendKey"));
@@ -2814,6 +2978,8 @@
             if (!body.telegram.chat_id) return "先填 Chat ID。";
           } else if (ch === "dingtalk") {
             if (!pushConfigured.dingtalk && !body.dingtalk.webhook) return "先填钉钉 Webhook 地址。";
+          } else if (ch === "bark") {
+            if (!pushConfigured.bark && !body.bark.key) return "先填 Bark 设备 Key。";
           } else if (ch === "wechat") {
             if (!pushConfigured.wechat && !body.wechat.sendkey) return "先填 Server酱 SendKey。";
           }
@@ -2831,6 +2997,13 @@
           }
           if (ch === "dingtalk") {
             return secretToSend($("dingWebhook")) !== null || secretToSend($("dingSecret")) !== null;
+          }
+          if (ch === "bark") {
+            var curKeys = collectBarkKeys();
+            var snapKeys = pushSnapshot ? String(pushSnapshot.barkKeys || "") : "";
+            if (curKeys !== snapKeys) return true;
+            var snapSrv = pushSnapshot ? String(pushSnapshot.barkServer || "") : "";
+            return $("barkServer").value.trim() !== snapSrv.trim();
           }
           return secretToSend($("wxSendKey")) !== null;
         }
@@ -2866,6 +3039,7 @@
           var ch = selectedChannel();
           var hasInput = (ch === "telegram" && ($("tgToken").value.trim() || $("tgChat").value.trim())) ||
             (ch === "dingtalk" && $("dingWebhook").value.trim()) ||
+            (ch === "bark" && (collectBarkKeys() || $("barkServer").value.trim())) ||
             (ch === "wechat" && $("wxSendKey").value.trim());
           if (!pushConfigured[ch] && !hasInput) {
             setMsg($("pushMsg"), "未配置：请先填写 " + CHANNEL_NAMES[ch] + " 的配置。", "err");

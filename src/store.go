@@ -19,6 +19,7 @@ type Reminder struct {
 	Rdate     *string `json:"date"`
 	Advance   string  `json:"advance"`
 	MonthEnd  bool    `json:"month_end"`
+	Lunar     bool    `json:"lunar"` // 每年提醒时：true=Month/Day 为农历月日，false=公历月日
 	Enabled   bool    `json:"enabled"`
 	CreatedAt string  `json:"created_at"`
 }
@@ -28,7 +29,7 @@ func (r *Reminder) toJSON() map[string]interface{} {
 		"id": r.ID, "title": r.Title, "type": r.Rtype, "time": r.Rtime,
 		"weekday": r.Weekday, "day": r.Day, "month": r.Month,
 		"date": r.Rdate, "advance": r.Advance,
-		"month_end": r.MonthEnd, "enabled": r.Enabled,
+		"month_end": r.MonthEnd, "lunar": r.Lunar, "enabled": r.Enabled,
 		"created_at": r.CreatedAt,
 	}
 }

@@ -155,6 +155,46 @@ func lunarToSolar(y, m, d int, isLeap bool) time.Time {
 	return lunarBase.AddDate(0, 0, offset)
 }
 
+// lunarYearlyFireDay：公历日期 d 是否是农历月日 (lm, ld) 当年的公历对应日。
+// 是则返回该年实际触发的农历日（多半等于 ld）与 true。
+// 规则：闰月不触发，只按正月算；当月无此日时（如腊月无三十、某月无三十日）
+// 提前到当月最后一天触发，不跳过、不顺延到下月初一。
+func lunarYearlyFireDay(lm, ld int, d time.Time) (int, bool) {
+	for _, ly := range []int{d.Year() - 1, d.Year(), d.Year() + 1} {
+		if ly < 1900 || ly > 2049 {
+			continue
+		}
+		day := ld
+		if day > monthDays(ly, lm) {
+			day = monthDays(ly, lm)
+		}
+		if lunarToSolar(ly, lm, day, false).Equal(dateOnly(d)) {
+			return day, true
+		}
+	}
+	return 0, false
+}
+
+func lunarYearlyMatches(lm, ld int, d time.Time) bool {
+	_, ok := lunarYearlyFireDay(lm, ld, d)
+	return ok
+}
+
+var lunarMonthCN = []string{"", "正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "冬", "腊"}
+var lunarDayCN = []string{
+	"", "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+	"十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+	"廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十",
+}
+
+// lunarDateCN：农历月日中文写法，如农历腊月三十、农历正月初一。
+func lunarDateCN(m, d int) string {
+	if m < 1 || m > 12 || d < 1 || d > 30 {
+		return ""
+	}
+	return "农历" + lunarMonthCN[m] + "月" + lunarDayCN[d]
+}
+
 func sunLongitude(ms float64) float64 {
 	jd := ms/86400000 + 2440587.5
 	t := (jd - 2451545.0) / 36525
