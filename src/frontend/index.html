@@ -23,10 +23,8 @@
       button { font-family: inherit; }
 
       .main {
-        max-width: 1000px;
-        margin: 0 auto;
         margin-top: 20px;
-        padding: 0 8px 24px;
+        padding: 0 16px 24px;
         display: flex;
         align-items: flex-start;
       }
@@ -201,7 +199,7 @@
       .loaderr { padding: 30px 16px; text-align: center; color: #d2514c; font-size: 15px; line-height: 1.8; }
 
       /* ---------- 历史上的今天 ---------- */
-      .history-wrap { max-width: 1000px; margin: 0 auto; padding: 0 8px 18px; }
+      .history-wrap { padding: 0 16px 18px; }
       .history-card { border: #e3e2e1 1px solid; border-radius: 8px; padding: 14px 16px 12px; background: #fff; }
       .history-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: #f0eeec 1px solid; flex-wrap: wrap; }
       .history-title { font-size: 15px; font-weight: bold; background: #d2514c; color: #fff; padding: 4px 12px; border-radius: 4px; line-height: 1.5; letter-spacing: 1px; }
@@ -319,8 +317,8 @@
       @media (prefers-reduced-motion: reduce) { .push-acc-chevron { transition: none; } }
 
       /* ---------- 时辰吉凶（默认折叠，点标题栏展开） ---------- */
-      .shichen-wrap { max-width: 1000px; margin: 0 auto; padding: 0 8px 30px; }
-      .app-version { max-width: 1000px; margin: 0 auto; padding: 0 8px 18px; text-align: center; color: #b0b0ae; font-size: 12px; }
+      .shichen-wrap { padding: 0 16px 30px; }
+      .app-version { padding: 0 16px 18px; text-align: center; color: #b0b0ae; font-size: 12px; }
       .shichen-head {
         width: 100%;
         display: flex; align-items: center; gap: 10px;
@@ -372,9 +370,7 @@
 
       /* ---------- 页眉 ---------- */
       .page-header {
-        max-width: 1000px;
-        margin: 0 auto;
-        padding: 14px 8px 0;
+        padding: 14px 16px 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -1244,7 +1240,7 @@
     </div>
 
     <!-- 页脚版本号：随 manifest 版本一起改 -->
-    <div class="app-version">v1.0.11</div>
+    <div class="app-version">v1.0.12</div>
 
     <div class="cal-tooltip" id="calTooltip" hidden></div>
     <div class="inline-confirm-mask" id="monthEndMask" hidden>
