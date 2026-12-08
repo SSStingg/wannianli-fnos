@@ -539,6 +539,64 @@
       }
       .rem-pager-btn:hover { border-color: #d2514c; color: #d2514c; background: #fdf6f5; }
       .rem-pager-btn:focus-visible { outline: 2px solid #d2514c; outline-offset: 1px; }
+      /* 提醒分类：顶部筛选项（胶囊）+ 列表里的分类小标签 + 管理面板 */
+      .cat-bar { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+      .cat-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+      .cat-chip {
+        height: 28px; padding: 0 11px; border-radius: 14px;
+        border: #d8d5d2 1px solid; background: #fff; color: #555;
+        font-size: 12.5px; cursor: pointer; font-family: inherit; letter-spacing: 1px;
+        white-space: nowrap;
+      }
+      .cat-chip:hover { border-color: #d2514c; color: #d2514c; background: #fdf6f5; }
+      .cat-chip:focus-visible { outline: 2px solid #d2514c; outline-offset: 1px; }
+      .cat-chip.sel { background: #d2514c; border-color: #d2514c; color: #fff; font-weight: bold; }
+      .cat-chip .cat-count { opacity: 0.75; font-weight: normal; margin-left: 2px; }
+      .cat-manage-toggle {
+        flex: none; height: 28px; padding: 0 10px; border-radius: 14px;
+        border: none; background: none; color: #8b8b8a; font-size: 12.5px;
+        cursor: pointer; font-family: inherit; letter-spacing: 1px; white-space: nowrap;
+      }
+      .cat-manage-toggle:hover { color: #d2514c; background: #fdf0ef; }
+      .cat-manage {
+        border: #e3e2e1 1px solid; border-radius: 10px; background: #f9f7f6;
+        padding: 10px 12px; margin-bottom: 10px;
+      }
+      .cat-manage[hidden] { display: none !important; }
+      .cat-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+      .cat-row:last-child { margin-bottom: 0; }
+      .cat-row input {
+        flex: 1; min-width: 0; height: 34px; box-sizing: border-box;
+        border: #d8d5d2 1px solid; border-radius: 8px; padding: 0 10px;
+        font-size: 13.5px; font-family: inherit; color: #333; background: #fff;
+      }
+      .cat-row input:focus { outline: none; border-color: #d2514c; box-shadow: 0 0 0 3px rgba(210, 81, 76, 0.12); }
+      .cat-mini-btn {
+        flex: none; height: 34px; padding: 0 12px; border-radius: 8px;
+        border: #d8d5d2 1px solid; background: #fff; color: #555;
+        font-size: 13px; cursor: pointer; font-family: inherit;
+      }
+      .cat-mini-btn:hover { border-color: #d2514c; color: #d2514c; }
+      .cat-mini-btn.danger { color: #8b8b8a; }
+      .cat-mini-btn.danger:hover { border-color: #d2514c; color: #d2514c; }
+      .cat-mini-btn.armed { border-color: #d2514c; color: #d2514c; font-weight: bold; }
+      .cat-add-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+      .cat-add-row input {
+        flex: 1; min-width: 0; height: 34px; box-sizing: border-box;
+        border: #d8d5d2 1px solid; border-radius: 8px; padding: 0 10px;
+        font-size: 13.5px; font-family: inherit; color: #333; background: #fff;
+      }
+      .cat-add-row input:focus { outline: none; border-color: #d2514c; box-shadow: 0 0 0 3px rgba(210, 81, 76, 0.12); }
+      .cat-manage-hint { color: #8b8b8a; font-size: 12px; line-height: 1.6; margin-top: 8px; }
+      .cat-manage-msg { min-height: 18px; font-size: 12.5px; line-height: 1.6; padding-top: 6px; }
+      .cat-manage-msg.err { color: #d2514c; }
+      .cat-manage-msg.ok { color: #42962e; }
+      .rem-tag {
+        display: inline-block; vertical-align: 1px; margin-left: 6px;
+        font-size: 11px; font-weight: normal; line-height: 18px; padding: 0 7px;
+        border-radius: 9px; background: #fdf0ef; color: #d2514c; letter-spacing: 0;
+        max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
       .rem-info { flex: 1; min-width: 0; }
       .rem-name { font-weight: bold; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .rem-when { color: #8b8b8a; font-size: 12px; padding-top: 2px; }
@@ -646,6 +704,15 @@
       .push-entry-main { font-size: 14px; font-weight: bold; color: #333; letter-spacing: 1px; flex: none; }
       .push-entry-state { flex: 1; min-width: 0; font-size: 12.5px; color: #8b8b8a; }
       .push-entry-arrow { color: #c9c6c3; font-size: 20px; line-height: 1; flex: none; }
+      /* 节日节气提醒设置：红色实底按钮，和登录/保存同一个红 */
+      .festterm-entry {
+        width: 100%; box-sizing: border-box; margin-top: 10px; height: 40px;
+        border: #d2514c 1px solid; border-radius: 8px;
+        background: #d2514c; color: #fff; font-size: 15px; font-weight: bold;
+        cursor: pointer; font-family: inherit; letter-spacing: 2px;
+      }
+      .festterm-entry:hover { background: #b23a36; }
+      .festterm-entry:focus-visible { outline: 2px solid #d2514c; outline-offset: 1px; }
       #pushModal { z-index: 120; }
       #pushModal .modal { padding: 16px 20px 16px; }
       #pushModal .modal-head { margin-bottom: 2px; }
@@ -659,6 +726,17 @@
       #pushModal .fld { margin-bottom: 9px; }
       #pushModal .fld label { margin-bottom: 4px; }
       #pushModal .modal-actions { margin-top: 12px; }
+
+      /* ---------- 节日节气提醒设置弹窗 ---------- */
+      #festTermModal { z-index: 120; }
+      #festTermModal .modal { padding: 16px 20px 16px; }
+      #festTermModal .modal-head { margin-bottom: 4px; }
+      #festTermModal .pref-row { padding: 8px 2px; }
+      #festTermModal .modal-sec-title { margin: 12px 0 8px; padding-top: 10px; }
+      #festTermModal .push-channel-row { margin-bottom: 8px; }
+      #festTermModal .push-channel-opt { padding: 7px 12px; }
+      #festTermModal .fld { margin-bottom: 9px; }
+      #festTermModal .fld label { margin-bottom: 4px; }
 
       /* ---------- 小屏：上下排列 ---------- */
       @media (max-width: 860px) {
@@ -933,23 +1011,24 @@
         <!-- 列表视图 -->
         <div id="remListView">
           <div class="modal-sec-title">我的提醒</div>
+          <div class="cat-bar">
+            <div class="cat-chips" id="catChips"></div>
+            <button class="cat-manage-toggle" id="btnCatManage" type="button">管理分类</button>
+          </div>
+          <div class="cat-manage" id="catManage" hidden>
+            <div id="catManageList"></div>
+            <div class="cat-add-row">
+              <input type="text" id="catNewName" maxlength="20" placeholder="新分类名称，如：工作" autocomplete="off" />
+              <button type="button" class="cat-mini-btn" id="catAddBtn">添加</button>
+            </div>
+            <div class="cat-manage-hint">删掉分类后，该分类下的提醒会回到全部里，提醒本身不会删。不选分类的提醒只在全部里显示。</div>
+            <div class="cat-manage-msg" id="catManageMsg" role="status"></div>
+          </div>
           <div id="remList"></div>
           <div class="rem-pager" id="remPager"></div>
           <button class="add-rem-btn" id="btnAddRem" type="button">＋ 添加提醒</button>
 
-          <div class="modal-sec-title">节日与节气提醒</div>
-          <div class="pref-pair">
-            <label class="pref-row" for="prefFestival">
-              <input type="checkbox" id="prefFestival" checked />
-              <span class="pref-txt"><span class="pref-name">节日提醒</span><span class="pref-desc">国内外节日当天提醒，附节日简介与传统习俗</span></span>
-            </label>
-            <label class="pref-row" for="prefTerm">
-              <input type="checkbox" id="prefTerm" checked />
-              <span class="pref-txt"><span class="pref-name">节气提醒</span><span class="pref-desc">二十四节气当天提醒，附节气简介、传统与注意事项</span></span>
-            </label>
-          </div>
-          <div class="pref-note"><b>提醒时间固定：</b>节日 / 节气提醒固定在前一天晚上 <b>20:00</b> 和当天早上 <b>07:00</b> 各提醒一次，共两次，不可以修改。</div>
-          <div class="pref-status" id="prefStatus" role="status"></div>
+          <button class="festterm-entry" id="btnFestTermSettings" type="button">节日与节气提醒设置</button>
 
           <div class="modal-sec-title">推送设置</div>
           <button class="push-entry" id="btnPushSettings" type="button">
@@ -971,6 +1050,10 @@
           <div class="fld">
             <label for="remName">提醒内容</label>
             <input type="text" id="remName" placeholder="如：妈妈生日、交房租" maxlength="60" />
+          </div>
+          <div class="fld">
+            <label for="remCategory">分类</label>
+            <select id="remCategory"></select>
           </div>
           <div class="fld">
             <label for="remType">重复方式</label>
@@ -1044,6 +1127,42 @@
       </div>
     </div>
 
+    <!-- 节日节气提醒设置弹窗（从提醒事项里点「节日节气提醒设置」进入） -->
+    <div class="modal-mask" id="festTermModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="festTermTitle">
+        <div class="modal-head">
+          <span class="modal-title" id="festTermTitle">节日节气提醒设置</span>
+          <button class="modal-close" id="festTermClose" type="button" aria-label="关闭">×</button>
+        </div>
+        <label class="pref-row" for="ftFestival">
+          <input type="checkbox" id="ftFestival" checked />
+          <span class="pref-txt"><span class="pref-name">节日提醒</span><span class="pref-desc">国内外节日当天提醒，附节日简介与传统习俗</span></span>
+        </label>
+        <label class="pref-row" for="ftTerm">
+          <input type="checkbox" id="ftTerm" checked />
+          <span class="pref-txt"><span class="pref-name">节气提醒</span><span class="pref-desc">二十四节气当天提醒，附节气简介、传统与注意事项</span></span>
+        </label>
+        <div class="modal-sec-title">提醒几次</div>
+        <div class="push-channel-row" role="radiogroup" aria-label="提醒次数">
+          <label class="push-channel-opt"><input type="radio" name="ftTimes" value="twice" checked /> 两次</label>
+          <label class="push-channel-opt"><input type="radio" name="ftTimes" value="once" /> 一次</label>
+        </div>
+        <div class="fld" id="fldFtEveTime">
+          <label for="ftEveTime">前一天提醒时间</label>
+          <input type="time" id="ftEveTime" value="20:00" />
+        </div>
+        <div class="fld" id="fldFtMorningTime">
+          <label for="ftMorningTime">当天提醒时间</label>
+          <input type="time" id="ftMorningTime" value="07:00" />
+        </div>
+        <div class="fld" id="fldFtTime" hidden>
+          <label for="ftTime">当天提醒时间</label>
+          <input type="time" id="ftTime" value="07:00" />
+        </div>
+        <div class="pref-status" id="ftStatus" role="status"></div>
+      </div>
+    </div>
+
     <!-- 推送设置弹窗（从提醒事项里点「推送设置」进入） -->
     <div class="modal-mask" id="pushModal" hidden>
       <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="pushTitle">
@@ -1109,6 +1228,11 @@
             <div class="fld">
               <label for="barkServer">服务器地址</label>
               <input type="text" id="barkServer" placeholder="https://api.day.app，自建服务填自己的地址" autocomplete="off" />
+            </div>
+            <div class="fld">
+              <label for="barkSound">铃声</label>
+              <select id="barkSound"></select>
+              <span class="lunar-hint">提醒推送到手机时的提示音，不选就是系统默认提示音</span>
             </div>
             <div class="fld">
               <div class="bark-key-head">
@@ -1240,7 +1364,7 @@
     </div>
 
     <!-- 页脚版本号：随 manifest 版本一起改 -->
-    <div class="app-version">v1.0.12</div>
+    <div class="app-version">v1.0.13</div>
 
     <div class="cal-tooltip" id="calTooltip" hidden></div>
     <div class="inline-confirm-mask" id="monthEndMask" hidden>
@@ -2392,6 +2516,169 @@
           return s;
         }
 
+        // ---------- 提醒分类：顶部筛选项 + 列表小标签 ----------
+        // categories 由接口读（默认四类）；activeCat "all"=全部，"default"=默认分类，其余为分类 id。
+        var categories = [];
+        var activeCat = "all";
+        function catName(id) {
+          if (!id || id === "default") return "默认分类";
+          for (var i = 0; i < categories.length; i++) {
+            if (categories[i].id === id) return categories[i].name;
+          }
+          return "默认分类";
+        }
+        function catCount(id) {
+          var n = 0;
+          for (var i = 0; i < reminders.length; i++) {
+            // 只计明确归到该分类的提醒；未分类的提醒不属于任何一类，只在“全部”里
+            if ((reminders[i].category || "") === id) n++;
+          }
+          return n;
+        }
+        function visibleReminders() {
+          if (activeCat === "all") return reminders;
+          return reminders.filter(function (r) {
+            return (r.category || "") === activeCat;
+          });
+        }
+        function renderCatChips() {
+          var box = $("catChips");
+          var html = '<button type="button" class="cat-chip' + (activeCat === "all" ? " sel" : "") + '" data-cat="all">全部<span class="cat-count">' + reminders.length + "</span></button>";
+          categories.forEach(function (c) {
+            html += '<button type="button" class="cat-chip' + (activeCat === c.id ? " sel" : "") + '" data-cat="' + esc(c.id) + '">' + esc(c.name) + '<span class="cat-count">' + catCount(c.id) + "</span></button>";
+          });
+          box.innerHTML = html;
+        }
+        $("catChips").addEventListener("click", function (e) {
+          var chip = e.target.closest ? e.target.closest(".cat-chip") : null;
+          if (!chip) return;
+          var id = chip.getAttribute("data-cat");
+          if (id === activeCat) return;
+          activeCat = id;
+          remVisible = REM_FIRST;
+          renderCatChips();
+          renderRemList();
+        });
+        function syncCategorySelect() {
+          var sel = $("remCategory");
+          var cur = sel.value;
+          var html = '<option value="">不选分类</option>';
+          categories.forEach(function (c) {
+            html += '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>";
+          });
+          sel.innerHTML = html;
+          // 保留当前选中（分类被删时回默认）
+          var ok = false;
+          for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === cur) { ok = true; break; }
+          sel.value = ok ? cur : "";
+        }
+        function loadCategories() {
+          return api("GET", "/api/reminder-categories").then(function (data) {
+            categories = (data && Array.isArray(data.categories)) ? data.categories : [];
+            renderCatChips();
+            syncCategorySelect();
+          }).catch(function () {
+            // 接口暂不可用时保持“全部”一个筛选项，不打扰用户
+            categories = [];
+            renderCatChips();
+            syncCategorySelect();
+          });
+        }
+
+        // ---------- 分类管理（改名 / 删除 / 新增） ----------
+        var armedCatDelBtn = null;
+        function disarmCatDelete() {
+          if (armedCatDelBtn && armedCatDelBtn.isConnected) {
+            armedCatDelBtn.textContent = "删除";
+            armedCatDelBtn.classList.remove("armed");
+          }
+          armedCatDelBtn = null;
+        }
+        function setCatManageMsg(text, kind) {
+          var el = $("catManageMsg");
+          el.textContent = text || "";
+          el.className = "cat-manage-msg" + (kind ? " " + kind : "");
+        }
+        function renderCatManage() {
+          disarmCatDelete();
+          var box = $("catManageList");
+          var html = "";
+          categories.forEach(function (c) {
+            html += '<div class="cat-row" data-id="' + esc(c.id) + '">' +
+              '<input type="text" maxlength="20" value="' + esc(c.name) + '" autocomplete="off" />' +
+              '<button type="button" class="cat-mini-btn cat-rename">改名</button>' +
+              '<button type="button" class="cat-mini-btn danger cat-del">删除</button>' +
+              "</div>";
+          });
+          box.innerHTML = html;
+        }
+        $("btnCatManage").addEventListener("click", function () {
+          var panel = $("catManage");
+          panel.hidden = !panel.hidden;
+          if (!panel.hidden) {
+            setCatManageMsg("");
+            renderCatManage();
+            var first = panel.querySelector(".cat-row input");
+            if (first) first.focus();
+          }
+        });
+        $("catManageList").addEventListener("click", function (e) {
+          var row = e.target.closest ? e.target.closest(".cat-row") : null;
+          if (!row) return;
+          var id = row.getAttribute("data-id");
+          var input = row.querySelector("input");
+          if (e.target.closest(".cat-rename")) {
+            var name = input.value.trim();
+            if (!name) { setCatManageMsg("先填分类名称。", "err"); input.focus(); return; }
+            api("PUT", "/api/reminder-categories/" + encodeURIComponent(id), { name: name }).then(function () {
+              setCatManageMsg("已改名。", "ok");
+              return reloadCatsAndReminders();
+            }).catch(function (err) { setCatManageMsg(err.message, "err"); });
+            return;
+          }
+          var delBtn = e.target.closest(".cat-del");
+          if (delBtn) {
+            // 与提醒删除同一套确认态：第一次点变「确认删除？」，再点才真删
+            if (armedCatDelBtn !== delBtn) {
+              disarmCatDelete();
+              armedCatDelBtn = delBtn;
+              delBtn.textContent = "确认删除？";
+              delBtn.classList.add("armed");
+              return;
+            }
+            armedCatDelBtn = null;
+            api("DELETE", "/api/reminder-categories/" + encodeURIComponent(id)).then(function () {
+              if (activeCat === id) activeCat = "all";
+              setCatManageMsg("已删除，该分类下的提醒已回到全部里。", "ok");
+              return reloadCatsAndReminders();
+            }).catch(function (err) { setCatManageMsg(err.message, "err"); });
+          }
+        });
+        // 点了管理面板外面就取消删除确认态
+        document.addEventListener("click", function (e) {
+          if (!armedCatDelBtn) return;
+          if (e.target === armedCatDelBtn) return;
+          disarmCatDelete();
+        });
+        $("catAddBtn").addEventListener("click", function () {
+          var name = $("catNewName").value.trim();
+          if (!name) { setCatManageMsg("先填新分类名称。", "err"); $("catNewName").focus(); return; }
+          api("POST", "/api/reminder-categories", { name: name }).then(function () {
+            $("catNewName").value = "";
+            setCatManageMsg("已添加。", "ok");
+            return reloadCatsAndReminders();
+          }).catch(function (err) { setCatManageMsg(err.message, "err"); });
+        });
+        $("catNewName").addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); $("catAddBtn").click(); }
+        });
+        function reloadCatsAndReminders() {
+          return loadCategories().then(function () {
+            renderCatManage();
+            return loadReminders();
+          });
+        }
+
         // “我的提醒”分页：默认显示 3 条，每点一次「展开更多」多显示 5 条，可「收起」回 3 条
         var REM_FIRST = 3, REM_STEP = 5;
         var remVisible = REM_FIRST;
@@ -2400,16 +2687,25 @@
           armedDelBtn = null; // 列表重渲染后旧按钮已不在页面上，确认态一并清掉
           var box = $("remList");
           var pager = $("remPager");
+          var list = visibleReminders();
+          renderCatChips();
           if (!reminders.length) {
             box.innerHTML = '<div class="rem-empty">还没有提醒，点下面「添加提醒」新建一条。</div>';
             pager.innerHTML = "";
             return;
           }
-          var shown = Math.min(remVisible, reminders.length);
+          if (!list.length) {
+            box.innerHTML = '<div class="rem-empty">这个分类下还没有提醒。</div>';
+            pager.innerHTML = "";
+            return;
+          }
+          var shown = Math.min(remVisible, list.length);
           var html = "";
-          reminders.slice(0, shown).forEach(function (r) {
+          list.slice(0, shown).forEach(function (r) {
+            var tag = (r.category && r.category !== "default") ?
+              '<span class="rem-tag">' + esc(catName(r.category)) + "</span>" : "";
             html += '<div class="rem-item" data-id="' + esc(r.id) + '">' +
-              '<div class="rem-info"><div class="rem-name">' + esc(r.title) + "</div>" +
+              '<div class="rem-info"><div class="rem-name">' + esc(r.title) + tag + "</div>" +
               '<div class="rem-when">' + esc(describe(r)) + "</div></div>" +
               '<label class="switch" title="开关"><input type="checkbox" class="rem-toggle"' +
               (r.enabled ? " checked" : "") + '><span class="track"></span></label>' +
@@ -2418,8 +2714,8 @@
           });
           box.innerHTML = html;
           var p = "";
-          if (reminders.length > shown) {
-            p += '<button type="button" class="rem-pager-btn" id="remMoreBtn">展开更多（还有 ' + (reminders.length - shown) + " 条）</button>";
+          if (list.length > shown) {
+            p += '<button type="button" class="rem-pager-btn" id="remMoreBtn">展开更多（还有 ' + (list.length - shown) + " 条）</button>";
           }
           if (shown > REM_FIRST) {
             p += '<button type="button" class="rem-pager-btn" id="remCollapseBtn">收起</button>';
@@ -2490,6 +2786,7 @@
             day: r.day, month: r.month, date: r.date, advance: (ADV_LABELS[r.advance] ? r.advance : "none"),
             month_end: (r.month_end === 1 || r.month_end === true) ? 1 : 0,
             lunar: (r.lunar === 1 || r.lunar === true) ? 1 : 0,
+            category: r.category || "",
             enabled: tgl.checked
           };
           api("PUT", "/api/reminders/" + encodeURIComponent(r.id), body).then(function () {
@@ -2564,6 +2861,8 @@
           editingId = r ? r.id : null;
           $("remTitle").textContent = r ? "编辑提醒" : "添加提醒";
           $("remName").value = r ? (r.title || "") : "";
+          syncCategorySelect();
+          $("remCategory").value = (r && r.category) ? r.category : "";
           $("remType").value = r ? r.type : "daily";
           $("remWeekday").value = r && r.weekday != null ? String(r.weekday) : "1";
           $("remMonth").value = r && r.month ? String(r.month) : String(new Date().getMonth() + 1);
@@ -2634,7 +2933,7 @@
           var type = $("remType").value;
           var time = $("remTime").value;
           if (!time) { setMsg($("remMsg"), "先选提醒时间。", "err"); return; }
-          var body = { title: title, type: type, time: time, advance: advVal, enabled: true, month_end: 0 };
+          var body = { title: title, type: type, time: time, advance: advVal, enabled: true, month_end: 0, category: $("remCategory").value || "" };
           var editId = editingId;
           if (editId != null) {
             var old = findRem(editId);
@@ -2673,37 +2972,62 @@
           doSaveReminder(body, editId);
         });
 
-        // ---------- 节日 / 节气预设提醒偏好 ----------
-        function setPrefStatus(text, kind) {
-          var el = $("prefStatus");
+        // ---------- 节日 / 节气提醒设置弹窗 ----------
+        function setFtStatus(text, kind) {
+          var el = $("ftStatus");
           el.textContent = text || "";
           el.className = "pref-status" + (kind ? " " + kind : "");
         }
-        function loadPreferences() {
-          // 默认都是 true：接口失败或字段缺失时保持默认勾选
+        function ftTimesValue() {
+          var r = document.querySelector('input[name="ftTimes"]:checked');
+          return r ? r.value : "twice";
+        }
+        function syncFtRows() {
+          var once = ftTimesValue() === "once";
+          $("fldFtTime").hidden = !once;
+          $("fldFtEveTime").hidden = once;
+          $("fldFtMorningTime").hidden = once;
+        }
+        function loadFestTermSettings() {
           return api("GET", "/api/settings/preferences").then(function (data) {
             data = data || {};
-            if (typeof data.festival_reminder === "boolean") $("prefFestival").checked = data.festival_reminder;
-            if (typeof data.term_reminder === "boolean") $("prefTerm").checked = data.term_reminder;
-            setPrefStatus("");
+            if (typeof data.festival_reminder === "boolean") $("ftFestival").checked = data.festival_reminder;
+            if (typeof data.term_reminder === "boolean") $("ftTerm").checked = data.term_reminder;
+            var once = data.festival_term_time_mode === "once";
+            document.querySelector('input[name="ftTimes"][value="' + (once ? "once" : "twice") + '"]').checked = true;
+            if (typeof data.festival_term_time === "string" && data.festival_term_time) $("ftTime").value = data.festival_term_time;
+            if (typeof data.festival_term_eve_time === "string" && data.festival_term_eve_time) $("ftEveTime").value = data.festival_term_eve_time;
+            if (typeof data.festival_term_morning_time === "string" && data.festival_term_morning_time) $("ftMorningTime").value = data.festival_term_morning_time;
+            syncFtRows();
+            setFtStatus("");
           }).catch(function () {
-            // 接口暂不可用时保持默认勾选，不打扰用户
-            setPrefStatus("");
+            // 接口暂不可用时保持默认，不打扰用户
+            syncFtRows();
           });
         }
-        function savePreferences() {
+        function saveFestTermSettings() {
           var body = {
-            festival_reminder: $("prefFestival").checked,
-            term_reminder: $("prefTerm").checked
+            festival_reminder: $("ftFestival").checked,
+            term_reminder: $("ftTerm").checked,
+            festival_term_time_mode: ftTimesValue() === "once" ? "once" : "fixed",
+            festival_term_time: $("ftTime").value || "07:00",
+            festival_term_eve_time: $("ftEveTime").value || "20:00",
+            festival_term_morning_time: $("ftMorningTime").value || "07:00"
           };
           return api("POST", "/api/settings/preferences", body).then(function () {
-            setPrefStatus("已保存。", "ok");
+            setFtStatus("已保存。", "ok");
           }).catch(function (err) {
-            setPrefStatus("保存失败：" + (err.message || "服务暂不可用。"), "err");
+            setFtStatus("保存失败：" + (err.message || "服务暂不可用。"), "err");
           });
         }
-        $("prefFestival").addEventListener("change", savePreferences);
-        $("prefTerm").addEventListener("change", savePreferences);
+        $("ftFestival").addEventListener("change", saveFestTermSettings);
+        $("ftTerm").addEventListener("change", saveFestTermSettings);
+        document.querySelectorAll('input[name="ftTimes"]').forEach(function (r) {
+          r.addEventListener("change", function () { syncFtRows(); saveFestTermSettings(); });
+        });
+        $("ftTime").addEventListener("change", saveFestTermSettings);
+        $("ftEveTime").addEventListener("change", saveFestTermSettings);
+        $("ftMorningTime").addEventListener("change", saveFestTermSettings);
 
         // ---------- 推送设置（Telegram / 钉钉 / 微信 Server酱 / Bark） ----------
         var pushConfigured = { telegram: false, dingtalk: false, wechat: false, bark: false };
@@ -2718,6 +3042,33 @@
         // 「保存并关闭」不该被未配置校验拦截，直接关弹窗即可。
         var pushSnapshot = null;
         var CHANNEL_NAMES = { telegram: "Telegram", dingtalk: "钉钉", wechat: "微信", bark: "Bark" };
+        // Bark 铃声：官方内置铃声名，空 = 系统默认提示音
+        var BARK_SOUNDS = [
+          ["", "默认（系统提示音）"],
+          ["alarm", "alarm · 警报"], ["anticipate", "anticipate · 期待"],
+          ["bell", "bell · 铃铛"], ["birdsong", "birdsong · 鸟鸣"],
+          ["bloom", "bloom · 绽放"], ["calypso", "calypso · 卡里普索"],
+          ["chime", "chime · 风铃"], ["choo", "choo · 汽笛"],
+          ["descent", "descent · 下降"], ["electronic", "electronic · 电子音"],
+          ["fanfare", "fanfare · 号角"], ["glass", "glass · 玻璃"],
+          ["gotosleep", "gotosleep · 入睡"], ["healthnotification", "healthnotification · 健康通知"],
+          ["horn", "horn · 喇叭"], ["ladder", "ladder · 梯子"],
+          ["mailsent", "mailsent · 邮件已发"], ["minuet", "minuet · 小步舞曲"],
+          ["multiwayinvitation", "multiwayinvitation · 多方邀请"], ["newmail", "newmail · 新邮件"],
+          ["newsflash", "newsflash · 新闻快报"], ["noir", "noir · 黑色电影"],
+          ["paymentsuccess", "paymentsuccess · 支付成功"], ["shake", "shake · 摇晃"],
+          ["sherwoodforest", "sherwoodforest · 舍伍德森林"], ["silence", "silence · 静音"],
+          ["spell", "spell · 咒语"], ["suspense", "suspense · 悬疑"],
+          ["telegraph", "telegraph · 电报"], ["tiptoes", "tiptoes · 踮脚"],
+          ["typewriters", "typewriters · 打字机"], ["update", "update · 更新"]
+        ];
+        (function fillBarkSounds() {
+          var html = "";
+          BARK_SOUNDS.forEach(function (s) {
+            html += '<option value="' + s[0] + '">' + s[1] + "</option>";
+          });
+          $("barkSound").innerHTML = html;
+        })();
         // Bark 多 Key 行：已保存的 Key 条数（loadPush 从接口读），与每条 Key 的尾号
         // （供区分各行，真实 Key 永不回显）；新行无尾号。
         var barkKeyCount = 0;
@@ -2902,6 +3253,7 @@
             if (data.telegram && data.telegram.proxy) $("tgProxy").value = data.telegram.proxy;
             if (data.bark && data.bark.server) $("barkServer").value = String(data.bark.server);
             else if (!$("barkServer").value) $("barkServer").value = "https://api.day.app";
+            if (data.bark && typeof data.bark.sound === "string") $("barkSound").value = data.bark.sound;
             // 状态严格按接口标记：Telegram 须 bot_token_set 且 Chat ID 非空；
             // 钉钉看 webhook_set，微信看 sendkey_set，Bark 看 key_set
             pushConfigured.telegram = pushFlag(data, "telegram", "bot_token_set") && !!($("tgChat").value.trim() || chatId);
@@ -2913,10 +3265,10 @@
             barkKeyHints = (data.bark && Array.isArray(data.bark.key_hints)) ? data.bark.key_hints : [];
             syncSecretFields();
             updatePushStatus();
-            pushSnapshot = { chatId: $("tgChat").value, proxy: $("tgProxy").value, barkServer: $("barkServer").value, barkKeys: collectBarkKeys() };
+            pushSnapshot = { chatId: $("tgChat").value, proxy: $("tgProxy").value, barkServer: $("barkServer").value, barkKeys: collectBarkKeys(), barkSound: $("barkSound").value };
           }).catch(function () {
             updatePushStatus();
-            pushSnapshot = { chatId: $("tgChat").value, proxy: $("tgProxy").value, barkServer: $("barkServer").value, barkKeys: collectBarkKeys() };
+            pushSnapshot = { chatId: $("tgChat").value, proxy: $("tgProxy").value, barkServer: $("barkServer").value, barkKeys: collectBarkKeys(), barkSound: $("barkSound").value };
             $("pushStatus").textContent = "推送状态：读取失败（服务暂不可用），可直接填写后保存。";
           });
         }
@@ -2952,7 +3304,7 @@
             if (sec !== null) body.secret = sec;
             body.config = cfgD;
           } else if (ch === "bark") {
-            var cfgB = { server: $("barkServer").value.trim() };
+            var cfgB = { server: $("barkServer").value.trim(), sound: $("barkSound").value };
             cfgB.key = collectBarkKeys();
             body.bark = cfgB;
             body.config = cfgB;
@@ -2999,7 +3351,9 @@
             var snapKeys = pushSnapshot ? String(pushSnapshot.barkKeys || "") : "";
             if (curKeys !== snapKeys) return true;
             var snapSrv = pushSnapshot ? String(pushSnapshot.barkServer || "") : "";
-            return $("barkServer").value.trim() !== snapSrv.trim();
+            if ($("barkServer").value.trim() !== snapSrv.trim()) return true;
+            var snapSound = pushSnapshot ? String(pushSnapshot.barkSound || "") : "";
+            return $("barkSound").value !== snapSound;
           }
           return secretToSend($("wxSendKey")) !== null;
         }
@@ -3175,16 +3529,29 @@
         function openReminders() {
           setMsg($("remMsg"), "");
           remVisible = REM_FIRST; // 每次打开都从默认 3 条开始
+          activeCat = "all"; // 每次打开都回到“全部”
           showListView();
           openModal($("remModal"));
+          loadCategories().catch(function () {});
           loadReminders().catch(function (err) { setMsg($("remMsg"), err.message, "err"); });
-          loadPreferences();
+          loadFestTermSettings();
           loadPush();
         }
         $("btnReminders").addEventListener("click", function () {
           openReminders(); // 飞牛版无登录，直接打开提醒
         });
         $("remClose").addEventListener("click", function () { closeModal($("remModal")); });
+        // 节日节气提醒设置：入口按钮打开独立弹窗；关闭只关这个弹窗，回到提醒事项
+        $("btnFestTermSettings").addEventListener("click", function () {
+          setFtStatus("");
+          openModal($("festTermModal"));
+          loadFestTermSettings();
+        });
+        $("festTermClose").addEventListener("click", function () {
+          // 关弹窗时再存一次兜底：万一改时间后没触发 change，这里也能把当前值存下来
+          saveFestTermSettings();
+          closeModal($("festTermModal"));
+        });
         // 推送设置：入口按钮打开独立弹窗；关闭只关推送弹窗，回到提醒事项
         $("btnPushSettings").addEventListener("click", function () {
           setMsg($("pushMsg"), "");

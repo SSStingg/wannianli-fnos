@@ -1,5 +1,5 @@
 appname               = wannianli
-version               = 1.0.12
+version               = 1.0.13
 display_name          = 万年历
 desc                  = 公历农历对照、节日节气、历史上的今天，支持自定义提醒与节日提醒，提醒按时推送到 Telegram、钉钉、微信或 Bark。每年提醒支持农历，本地运行，数据只存本机，无需登录，点开即用。
 platform              = x86
@@ -16,4 +16,4 @@ checkport             = true
 ctl_stop              = true
 micro_app             = true
 disable_authorization_path = true
-changelog             = 页面默认通栏显示，不再两侧留白。
+changelog             = 提醒支持分类，Bark 推送可自选铃声；节日节气内容重写，提醒时间可弹窗设置。

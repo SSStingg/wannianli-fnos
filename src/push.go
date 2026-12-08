@@ -33,6 +33,27 @@ var (
 	}
 )
 
+// Bark 内置铃声（官方文档 bark.day.app/#/tutorial）：不传 sound 用系统默认提示音。
+var barkSounds = []string{
+	"alarm", "anticipate", "bell", "birdsong", "bloom", "calypso", "chime", "choo",
+	"descent", "electronic", "fanfare", "glass", "gotosleep", "healthnotification",
+	"horn", "ladder", "mailsent", "minuet", "multiwayinvitation", "newmail", "newsflash",
+	"noir", "paymentsuccess", "shake", "sherwoodforest", "silence", "spell", "suspense",
+	"telegraph", "tiptoes", "typewriters", "update",
+}
+
+func validBarkSound(s string) bool {
+	if s == "" {
+		return true // 空 = 默认提示音
+	}
+	for _, v := range barkSounds {
+		if v == s {
+			return true
+		}
+	}
+	return false
+}
+
 func validBotToken(tok string) bool {
 	return botTokenRe.MatchString(tok)
 }
@@ -359,7 +380,8 @@ func wechatSend(sendkey, text string) (bool, string) {
 // 多个 Key 时用 {"device_keys":[...],"title","body"} 一次推给多人。
 // 官方服务器单次请求最多 10 个设备（自建无限制），超过 10 个自动分批（每批 10 个）依次发。
 // 正文开头的【万年历提醒】不再重复进 body，改放 title。
-func barkSend(server, keys, text string) (bool, string) {
+// sound 为空时不传该字段（系统默认提示音），否则按 Bark 内置铃声名发。
+func barkSend(server, keys, text, sound string) (bool, string) {
 	list := parseBarkKeys(keys)
 	if len(list) == 0 {
 		return false, "未配置 Bark"
@@ -368,6 +390,9 @@ func barkSend(server, keys, text string) (bool, string) {
 		if !sendKeyRe.MatchString(k) {
 			return false, "Bark 设备 Key 格式不对"
 		}
+	}
+	if !validBarkSound(sound) {
+		return false, "Bark 铃声不对"
 	}
 	server = normalizeBarkServer(server)
 	if server == "" {
@@ -389,7 +414,7 @@ func barkSend(server, keys, text string) (bool, string) {
 		if end > len(list) {
 			end = len(list)
 		}
-		if ok, errMsg := barkSendBatch(server, list[i:end], body); !ok && firstErr == "" {
+		if ok, errMsg := barkSendBatch(server, list[i:end], body, sound); !ok && firstErr == "" {
 			firstErr = errMsg
 		}
 	}
@@ -400,9 +425,12 @@ func barkSend(server, keys, text string) (bool, string) {
 }
 
 // barkSendBatch：一次 /push 请求（1 个 Key 用 device_key，多个用 device_keys）。
-func barkSendBatch(server string, keys []string, body string) (bool, string) {
+func barkSendBatch(server string, keys []string, body, sound string) (bool, string) {
 	payloadMap := map[string]interface{}{
 		"title": "万年历提醒", "body": body,
+	}
+	if sound != "" {
+		payloadMap["sound"] = sound
 	}
 	if len(keys) == 1 {
 		payloadMap["device_key"] = keys[0]
@@ -472,6 +500,7 @@ type pushConfig struct {
 	wechatSendkey string
 	barkServer    string
 	barkKey       string
+	barkSound     string
 }
 
 func (s *Store) snapshotPushConfig() pushConfig {
@@ -491,6 +520,7 @@ func (s *Store) snapshotPushConfig() pushConfig {
 		wechatSendkey: s.getSetting("wechat_sendkey"),
 		barkServer:    s.getSetting("bark_server"),
 		barkKey:       s.getSetting("bark_key"),
+		barkSound:     s.getSetting("bark_sound"),
 	}
 }
 
@@ -501,7 +531,7 @@ func sendPushWith(cfg pushConfig, text string) (bool, string) {
 	case "wechat":
 		return wechatSend(cfg.wechatSendkey, text)
 	case "bark":
-		return barkSend(cfg.barkServer, cfg.barkKey, text)
+		return barkSend(cfg.barkServer, cfg.barkKey, text, cfg.barkSound)
 	default:
 		return tgSend(cfg.botToken, cfg.chatID, text, cfg.proxy)
 	}

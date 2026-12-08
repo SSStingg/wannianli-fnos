@@ -246,6 +246,35 @@ func (s *Store) processRetries(now time.Time) int {
 	return sent
 }
 
+// parseHHMM：把 "HH:MM" 拆成时、分（调用方已用 timeRe 校验过格式）。
+func parseHHMM(s string) (int, int) {
+	hh, _ := strconv.Atoi(s[0:2])
+	mm, _ := strconv.Atoi(s[3:5])
+	return hh, mm
+}
+
+// festivalPushText：节日/节气推送文案。节气：今天是【二十四节气】中的【大雪】；
+// 节日：今天是【节日】🎄圣诞节；之后是说明，末尾是习俗。eve 时“今天”换“明天”。
+func festivalPushText(fe festival, when string) string {
+	day := "今天是"
+	if when == "eve" {
+		day = "明天是"
+	}
+	var head, body string
+	if fe.kind == "term" {
+		head = fmt.Sprintf("%s【二十四节气】中的【%s】", day, fe.name)
+		body = fe.emoji + " " + fe.intro
+	} else {
+		head = fmt.Sprintf("%s【节日】%s%s", day, fe.emoji, fe.name)
+		body = fe.intro
+	}
+	text := head + "\n" + body
+	if fe.custom != "" {
+		text += "\n📌 习俗：" + fe.custom
+	}
+	return text
+}
+
 func (s *Store) checkDue() int {
 	return s.checkDueWithNow(nowBj())
 }
@@ -300,21 +329,51 @@ func (s *Store) checkDueWithNow(now time.Time) int {
 	}
 
 	today := todayMid
+	// 节日/节气提醒时间：fixed=默认两次（前一天 eveTime + 当天 morningTime，
+	// 默认 20:00 / 07:00，均可在设置里改）；once=只在当天 onceTime 提醒一次（默认 07:00）。
+	mode := "fixed"
+	onceTime := "07:00"
+	eveTime := "20:00"
+	morningTime := "07:00"
+	unlock2 := s.lock()
+	if m := s.getSetting("festival_term_time_mode"); m == "once" || m == "fixed" {
+		mode = m
+	}
+	if t := s.getSetting("festival_term_time"); timeRe.MatchString(t) {
+		onceTime = t
+	}
+	if t := s.getSetting("festival_term_eve_time"); timeRe.MatchString(t) {
+		eveTime = t
+	}
+	if t := s.getSetting("festival_term_morning_time"); timeRe.MatchString(t) {
+		morningTime = t
+	}
+	unlock2()
 	type festFire struct {
 		fdate time.Time
 		when  string
 	}
-	for _, ff := range []festFire{{today, "morning"}, {addDays(today, 1), "eve"}} {
+	var festFires []festFire
+	if mode == "once" {
+		festFires = []festFire{{today, "once"}}
+	} else {
+		festFires = []festFire{{today, "morning"}, {addDays(today, 1), "eve"}}
+	}
+	for _, ff := range festFires {
 		for _, fe := range festivalsOn(ff.fdate) {
 			var fireDt time.Time
-			var text string
-			if ff.when == "morning" {
-				fireDt = combine(ff.fdate, 7, 0)
-				text = fmt.Sprintf("今天是%s。%s", fe.name, fe.intro)
-			} else {
-				fireDt = combine(addDays(ff.fdate, -1), 20, 0)
-				text = fmt.Sprintf("明天是%s。%s", fe.name, fe.intro)
+			switch ff.when {
+			case "morning":
+				hh, mm := parseHHMM(morningTime)
+				fireDt = combine(ff.fdate, hh, mm)
+			case "eve":
+				hh, mm := parseHHMM(eveTime)
+				fireDt = combine(addDays(ff.fdate, -1), hh, mm)
+			default: // once
+				hh, mm := parseHHMM(onceTime)
+				fireDt = combine(ff.fdate, hh, mm)
 			}
+			text := festivalPushText(fe, ff.when)
 			if fireDt.Before(windowStart) || fireDt.After(now) {
 				continue
 			}

@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const maxBodyBytes = 1 << 20 // 1MB
@@ -135,6 +136,23 @@ func validIsoDate(s string) bool {
 	return d >= 1 && d <= daysInMonth(y, m)
 }
 
+// categoryFromBody：读表单里的分类 id（空 = 默认分类）。
+func categoryFromBody(body map[string]interface{}) string {
+	c, _ := body["category"].(string)
+	return strings.TrimSpace(c)
+}
+
+// validCategoryName：分类名 1–20 字，返回 "" 表示合法，否则返回错误信息。
+func validCategoryName(name string) string {
+	if name == "" {
+		return "分类名称不能为空"
+	}
+	if len([]rune(name)) > 20 {
+		return "分类名称最多 20 字"
+	}
+	return ""
+}
+
 // validateReminder 校验提醒表单。返回 (提醒, "") 或 (nil, 错误信息)。
 func validateReminder(body map[string]interface{}) (*Reminder, string) {
 	title, _ := body["title"].(string)
@@ -249,6 +267,18 @@ func (s *Store) handleGet(w http.ResponseWriter, r *http.Request, p string) {
 			list = append(list, s.Reminders[i].toJSON())
 		}
 		okResp(w, map[string]interface{}{"reminders": list})
+	case "/api/reminder-categories":
+		// 分类列表 + 每类提醒数（只按提醒存的分类 id 计；未分类的提醒不属于任何一类，只在“全部”里）。
+		cats := s.getCategories()
+		counts := map[string]int{}
+		for _, r := range s.Reminders {
+			counts[r.Category]++
+		}
+		list := make([]interface{}, 0, len(cats))
+		for _, c := range cats {
+			list = append(list, map[string]interface{}{"id": c.ID, "name": c.Name, "count": counts[c.ID]})
+		}
+		okResp(w, map[string]interface{}{"categories": list})
 	case "/api/push-log":
 		records := make([]interface{}, 0)
 		for i := len(s.PushLog) - 1; i >= 0 && len(records) < 500; i-- {
@@ -266,9 +296,29 @@ func (s *Store) handleGet(w http.ResponseWriter, r *http.Request, p string) {
 			"chat_id":       s.getSetting("telegram_chat_id"),
 		})
 	case "/api/settings/preferences":
+		mode := s.getSetting("festival_term_time_mode")
+		if mode != "once" && mode != "fixed" {
+			mode = "fixed"
+		}
+		onceTime := s.getSetting("festival_term_time")
+		if !timeRe.MatchString(onceTime) {
+			onceTime = "07:00"
+		}
+		eveTime := s.getSetting("festival_term_eve_time")
+		if !timeRe.MatchString(eveTime) {
+			eveTime = "20:00"
+		}
+		morningTime := s.getSetting("festival_term_morning_time")
+		if !timeRe.MatchString(morningTime) {
+			morningTime = "07:00"
+		}
 		okResp(w, map[string]interface{}{
-			"festival_reminder": s.getPref("pref_festival_reminder", true),
-			"term_reminder":     s.getPref("pref_term_reminder", true),
+			"festival_reminder":          s.getPref("pref_festival_reminder", true),
+			"term_reminder":              s.getPref("pref_term_reminder", true),
+			"festival_term_time_mode":    mode,
+			"festival_term_time":         onceTime,
+			"festival_term_eve_time":     eveTime,
+			"festival_term_morning_time": morningTime,
 		})
 	case "/api/settings/push":
 		okResp(w, map[string]interface{}{
@@ -297,6 +347,7 @@ func (s *Store) handleGet(w http.ResponseWriter, r *http.Request, p string) {
 					}
 					return "https://api.day.app"
 				}(),
+				"sound":   s.getSetting("bark_sound"),
 				"key_set": s.getSetting("bark_key") != "",
 				// 多 Key 管理：数量与每条 Key 的尾号（供前端区分各行，真实 Key 永不回显）
 				"key_count": len(parseBarkKeys(s.getSetting("bark_key"))),
@@ -374,6 +425,12 @@ func (s *Store) handlePost(w http.ResponseWriter, r *http.Request, p string) {
 			if v, ok := bk["server"].(string); ok && v != "" {
 				cfg.barkServer = normalizeBarkServer(v)
 			}
+			if v, ok := bk["sound"].(string); ok {
+				// 测试推送也按界面选的铃声发：非法值直接忽略，用已保存的铃声
+				if v = strings.TrimSpace(v); validBarkSound(v) {
+					cfg.barkSound = v
+				}
+			}
 			if v, ok := bk["key"].(string); ok && v != "" {
 				// 多行表单：掩码项按顺序保留已存 Key，与保存路径同一套合并逻辑，
 				// 测试推送才与界面上的行数一致（单个掩码 + 存了 3 条 = 只测第 1 条）
@@ -398,6 +455,8 @@ func (s *Store) handlePost(w http.ResponseWriter, r *http.Request, p string) {
 			errResp(w, 400, errMsg)
 			return
 		}
+		// 不在分类列表里的 id 归到默认分类（空串），旧版/外来数据也一样处理
+		v.Category = s.normalizeCategory(categoryFromBody(body))
 		v.ID = s.NextReminderID
 		s.NextReminderID++
 		v.CreatedAt = isoSec(nowBj())
@@ -407,6 +466,32 @@ func (s *Store) handlePost(w http.ResponseWriter, r *http.Request, p string) {
 			return
 		}
 		okResp(w, map[string]interface{}{"reminder": v.toJSON()})
+	case "/api/reminder-categories":
+		// 新建分类：id 用毫秒时间戳，几乎不可能撞，撞了就补一位
+		name, _ := body["name"].(string)
+		name = strings.TrimSpace(name)
+		if msg := validCategoryName(name); msg != "" {
+			errResp(w, 400, msg)
+			return
+		}
+		cats := s.getCategories()
+		for _, c := range cats {
+			if c.Name == name {
+				errResp(w, 400, "已有同名分类")
+				return
+			}
+		}
+		id := "c" + strconv.FormatInt(time.Now().UnixMilli(), 10)
+		for s.categoryExists(id) {
+			id += "x"
+		}
+		cats = append(cats, Category{ID: id, Name: name})
+		s.saveCategories(cats)
+		if err := s.save(); err != nil {
+			errResp(w, 500, "保存数据失败")
+			return
+		}
+		okResp(w, map[string]interface{}{"category": map[string]interface{}{"id": id, "name": name, "count": 0}})
 	case "/api/settings/telegram":
 		if _, ok := body["bot_token"]; ok {
 			t, _ := body["bot_token"].(string)
@@ -436,6 +521,28 @@ func (s *Store) handlePost(w http.ResponseWriter, r *http.Request, p string) {
 		if _, ok := body["term_reminder"]; ok {
 			b, _ := asBool(body["term_reminder"])
 			s.setSetting("pref_term_reminder", map[bool]string{true: "1", false: "0"}[b])
+		}
+		// 提醒时间模式：fixed=默认两次（前一天 20:00 + 当天 07:00），once=只在当天指定时间提醒一次
+		if v, ok := body["festival_term_time_mode"].(string); ok {
+			if v == "once" || v == "fixed" {
+				s.setSetting("festival_term_time_mode", v)
+			}
+		}
+		if v, ok := body["festival_term_time"].(string); ok {
+			if timeRe.MatchString(v) {
+				s.setSetting("festival_term_time", v)
+			}
+		}
+		// 两次提醒的两个时间：前一天（默认 20:00）与当天（默认 07:00）
+		if v, ok := body["festival_term_eve_time"].(string); ok {
+			if timeRe.MatchString(v) {
+				s.setSetting("festival_term_eve_time", v)
+			}
+		}
+		if v, ok := body["festival_term_morning_time"].(string); ok {
+			if timeRe.MatchString(v) {
+				s.setSetting("festival_term_morning_time", v)
+			}
 		}
 		if err := s.save(); err != nil {
 			errResp(w, 500, "保存数据失败")
@@ -512,6 +619,15 @@ func (s *Store) handlePost(w http.ResponseWriter, r *http.Request, p string) {
 				}
 				s.setSetting("bark_server", v)
 			}
+			if _, ok := bk["sound"]; ok {
+				v, _ := bk["sound"].(string)
+				v = strings.TrimSpace(v)
+				if !validBarkSound(v) {
+					errResp(w, 400, "Bark 铃声不对")
+					return
+				}
+				s.setSetting("bark_sound", v)
+			}
 			if _, ok := bk["key"]; ok {
 				v, _ := bk["key"].(string)
 				v = strings.TrimSpace(v)
@@ -540,6 +656,48 @@ func (s *Store) handlePost(w http.ResponseWriter, r *http.Request, p string) {
 }
 
 func (s *Store) handlePut(w http.ResponseWriter, r *http.Request, p string) {
+	// 改分类名：默认分类也能改名（id 不变，提醒不受影响）
+	if strings.HasPrefix(p, "/api/reminder-categories/") {
+		id := strings.TrimPrefix(p, "/api/reminder-categories/")
+		body, ok := parseBody(w, r)
+		if !ok {
+			return
+		}
+		name, _ := body["name"].(string)
+		name = strings.TrimSpace(name)
+		if msg := validCategoryName(name); msg != "" {
+			errResp(w, 400, msg)
+			return
+		}
+		unlock := s.lock()
+		defer unlock()
+		cats := s.getCategories()
+		idx := -1
+		for i := range cats {
+			if cats[i].ID == id {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			errResp(w, 404, "分类不存在")
+			return
+		}
+		for _, c := range cats {
+			if c.ID != id && c.Name == name {
+				errResp(w, 400, "已有同名分类")
+				return
+			}
+		}
+		cats[idx].Name = name
+		s.saveCategories(cats)
+		if err := s.save(); err != nil {
+			errResp(w, 500, "保存数据失败")
+			return
+		}
+		okResp(w, map[string]interface{}{"category": map[string]interface{}{"id": cats[idx].ID, "name": cats[idx].Name}})
+		return
+	}
 	if !strings.HasPrefix(p, "/api/reminders/") {
 		errResp(w, 404, "不存在")
 		return
@@ -588,6 +746,7 @@ func (s *Store) handlePut(w http.ResponseWriter, r *http.Request, p string) {
 		return
 	}
 	v.ID = id
+	v.Category = s.normalizeCategory(categoryFromBody(body))
 	v.CreatedAt = s.Reminders[idx].CreatedAt
 	s.Reminders[idx] = *v
 	if !v.Enabled {
@@ -601,6 +760,26 @@ func (s *Store) handlePut(w http.ResponseWriter, r *http.Request, p string) {
 }
 
 func (s *Store) handleDelete(w http.ResponseWriter, r *http.Request, p string) {
+	// 删分类：默认分类也能删；该分类下的提醒回到未分类（只在“全部”里显示），提醒本身不删
+	if strings.HasPrefix(p, "/api/reminder-categories/") {
+		id := strings.TrimPrefix(p, "/api/reminder-categories/")
+		if id == "" {
+			errResp(w, 400, "分类不存在")
+			return
+		}
+		unlock := s.lock()
+		defer unlock()
+		if msg := s.deleteCategoryLocked(id); msg != "" {
+			errResp(w, 404, msg)
+			return
+		}
+		if err := s.save(); err != nil {
+			errResp(w, 500, "保存数据失败")
+			return
+		}
+		okResp(w, nil)
+		return
+	}
 	if !strings.HasPrefix(p, "/api/reminders/") {
 		errResp(w, 404, "不存在")
 		return

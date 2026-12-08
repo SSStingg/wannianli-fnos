@@ -26,7 +26,7 @@ func TestBarkSend(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	ok, errMsg := barkSend(srv.URL, "testkey123", "【万年历提醒】\n内容：妈妈生日\n时间：2026/02/17 09:00")
+	ok, errMsg := barkSend(srv.URL, "testkey123", "【万年历提醒】\n内容：妈妈生日\n时间：2026/02/17 09:00", "")
 	if !ok {
 		t.Fatalf("barkSend 应成功，实际失败：%s", errMsg)
 	}
@@ -54,7 +54,7 @@ func TestBarkSend(t *testing.T) {
 		fmt.Fprint(w, `{"code":400,"message":"failed to get device token","timestamp":1}`)
 	}))
 	defer srv2.Close()
-	ok, errMsg = barkSend(srv2.URL, "badkey", "测试")
+	ok, errMsg = barkSend(srv2.URL, "badkey", "测试", "")
 	if ok {
 		t.Errorf("code=400 时 barkSend 应失败")
 	}
@@ -63,17 +63,17 @@ func TestBarkSend(t *testing.T) {
 	}
 
 	// 未配 key、非法 key、非法服务器
-	if ok, _ := barkSend("", "", "x"); ok {
+	if ok, _ := barkSend("", "", "x", ""); ok {
 		t.Errorf("空 key 应失败")
 	}
-	if ok, _ := barkSend("", "bad key!", "x"); ok {
+	if ok, _ := barkSend("", "bad key!", "x", ""); ok {
 		t.Errorf("含空格的 key 应失败")
 	}
-	if ok, _ := barkSend("ftp://example.com", "goodkey", "x"); ok {
+	if ok, _ := barkSend("ftp://example.com", "goodkey", "x", ""); ok {
 		t.Errorf("ftp 服务器应失败")
 	}
 	// 默认服务器：空 server 应走 https://api.day.app（用假 key 验不到 200，但不应报地址错）
-	_, errMsg = barkSend("", "invalid-key-for-test", "x")
+	_, errMsg = barkSend("", "invalid-key-for-test", "x", "")
 	if strings.Contains(errMsg, "服务器地址") {
 		t.Errorf("空 server 应默认官方地址，不应报地址错：%s", errMsg)
 	}
@@ -223,7 +223,7 @@ func TestNormalizeBarkServer(t *testing.T) {
 		}
 	}
 	// 裸域名真实走 barkSend：应打到 https://api.day.app，假 Key 返回服务端原报错
-	ok, msg := barkSend("api.day.app", "test-invalid-key-12345", "hello")
+	ok, msg := barkSend("api.day.app", "test-invalid-key-12345", "hello", "")
 	if ok || !strings.Contains(msg, "failed to get device token") {
 		t.Errorf("barkSend bare domain: ok=%v msg=%q", ok, msg)
 	}
@@ -273,7 +273,7 @@ func TestBarkSendMultiKey(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	ok, errMsg := barkSend(srv.URL, "keyA,keyB,keyC", "【万年历提醒】\n内容：测试")
+	ok, errMsg := barkSend(srv.URL, "keyA,keyB,keyC", "【万年历提醒】\n内容：测试", "")
 	if !ok {
 		t.Fatalf("barkSend 多 Key 应成功，实际失败：%s", errMsg)
 	}
@@ -287,7 +287,7 @@ func TestBarkSendMultiKey(t *testing.T) {
 
 	// 重复 Key 去重后只发一次
 	gotBody = nil
-	ok, errMsg = barkSend(srv.URL, "keyA,keyA", "测试")
+	ok, errMsg = barkSend(srv.URL, "keyA,keyA", "测试", "")
 	if !ok {
 		t.Fatalf("barkSend 去重后应成功，实际失败：%s", errMsg)
 	}
@@ -295,20 +295,21 @@ func TestBarkSendMultiKey(t *testing.T) {
 		t.Errorf("去重后剩 1 个 Key 应走 device_key=keyA，实际 %v", gotBody)
 	}
 }
+
 // 多行表单合并：掩码项按顺序保留已存 Key，删掉的行自然不出现，新 Key 追加
 func TestMergeBarkKeys(t *testing.T) {
 	mask := "***********"
 	cases := []struct {
 		stored, submitted, want string
 	}{
-		{"k1,k2", mask + "," + mask, "k1,k2"},          // 未改动
-		{"k1,k2", mask + ",k3", "k1,k3"},               // 删第 2 行，加 1 个
-		{"k1,k2", mask, "k1"},                          // 只删第 2 行
-		{"k1,k2", "k3", "k3"},                          // 全部换掉
-		{"k1,k2", "", "k1,k2"},                         // 未提交
-		{"", "k1,k2", "k1,k2"},                         // 首次填写
+		{"k1,k2", mask + "," + mask, "k1,k2"},               // 未改动
+		{"k1,k2", mask + ",k3", "k1,k3"},                    // 删第 2 行，加 1 个
+		{"k1,k2", mask, "k1"},                               // 只删第 2 行
+		{"k1,k2", "k3", "k3"},                               // 全部换掉
+		{"k1,k2", "", "k1,k2"},                              // 未提交
+		{"", "k1,k2", "k1,k2"},                              // 首次填写
 		{"k1,k2", mask + "," + mask + ",k3,k3", "k1,k2,k3"}, // 去重
-		{"k1", mask + "," + mask, "k1"},                // 掩码比已存多，多的忽略
+		{"k1", mask + "," + mask, "k1"},                     // 掩码比已存多，多的忽略
 	}
 	for _, c := range cases {
 		if got := mergeBarkKeys(c.stored, c.submitted); got != c.want {
@@ -325,6 +326,7 @@ func TestMergeBarkKeys(t *testing.T) {
 		t.Errorf("validBarkKeysSubmitted 应拒绝空串")
 	}
 }
+
 // 超过 10 个 Key 时官方服务器单次请求只接 10 个：12 个 Key 应分 2 次发（10+2）
 func TestBarkSendBatching(t *testing.T) {
 	var bodies []map[string]interface{}
@@ -341,7 +343,7 @@ func TestBarkSendBatching(t *testing.T) {
 	for i := range keys {
 		keys[i] = fmt.Sprintf("key%02d", i+1)
 	}
-	ok, errMsg := barkSend(srv.URL, strings.Join(keys, ","), "测试")
+	ok, errMsg := barkSend(srv.URL, strings.Join(keys, ","), "测试", "")
 	if !ok {
 		t.Fatalf("barkSend 12 个 Key 应成功，实际失败：%s", errMsg)
 	}
@@ -353,5 +355,217 @@ func TestBarkSendBatching(t *testing.T) {
 	}
 	if arr, _ := bodies[1]["device_keys"].([]interface{}); len(arr) != 2 || arr[0] != "key11" || arr[1] != "key12" {
 		t.Errorf("第 2 批应为 [key11 key12]，实际 %v", bodies[1]["device_keys"])
+	}
+}
+
+// Bark 铃声：指定时 payload 带 sound，不指定时不带；非法铃声直接拒绝
+func TestBarkSound(t *testing.T) {
+	var gotBody map[string]interface{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"code":200,"message":"success","timestamp":1}`)
+	}))
+	defer srv.Close()
+
+	if ok, errMsg := barkSend(srv.URL, "key1", "测试", "alarm"); !ok {
+		t.Fatalf("barkSend 带铃声应成功：%s", errMsg)
+	}
+	if gotBody["sound"] != "alarm" {
+		t.Errorf("sound 应为 alarm，实际 %v", gotBody["sound"])
+	}
+	gotBody = nil
+	if ok, errMsg := barkSend(srv.URL, "key1", "测试", ""); !ok {
+		t.Fatalf("barkSend 不带铃声应成功：%s", errMsg)
+	}
+	if _, has := gotBody["sound"]; has {
+		t.Errorf("不指定铃声时不应发 sound 字段，实际 %v", gotBody)
+	}
+	if ok, _ := barkSend(srv.URL, "key1", "测试", "not-a-sound"); ok {
+		t.Errorf("非法铃声应失败")
+	}
+	if !validBarkSound("") || !validBarkSound("calypso") || validBarkSound("xxx") {
+		t.Errorf("validBarkSound 判断不对")
+	}
+}
+
+// 提醒分类：默认四类、新建/改名/删除、删分类时提醒回默认、旧数据无分类字段
+func TestReminderCategories(t *testing.T) {
+	dir := t.TempDir()
+	s := newStore(dir)
+
+	cats := s.getCategories()
+	if len(cats) != 4 || cats[0].ID != "default" || cats[1].Name != "生日/纪念日" {
+		t.Fatalf("默认分类应为 4 类，实际 %+v", cats)
+	}
+	if !s.categoryExists("birthday") || !s.categoryExists("") || s.categoryExists("nope") {
+		t.Errorf("categoryExists 判断不对")
+	}
+	if got := s.normalizeCategory("nope"); got != "" {
+		t.Errorf("不存在的分类应归默认，实际 %q", got)
+	}
+
+	// 新建自定义分类并给提醒挂上
+	cats = append(cats, Category{ID: "c1", Name: "工作"})
+	s.saveCategories(cats)
+	s.Reminders = append(s.Reminders, Reminder{ID: 1, Title: "交报告", Category: "c1", Rtype: "daily", Rtime: "09:00", Enabled: true})
+	s.Reminders = append(s.Reminders, Reminder{ID: 2, Title: "旧提醒", Rtype: "daily", Rtime: "09:00", Enabled: true})
+	if err := s.save(); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	// 重读：分类与提醒都在，旧提醒（无分类）仍是默认
+	s2 := newStore(dir)
+	if len(s2.getCategories()) != 5 {
+		t.Fatalf("重读后分类应为 5 个，实际 %d", len(s2.getCategories()))
+	}
+	if s2.Reminders[0].Category != "c1" || s2.Reminders[1].Category != "" {
+		t.Errorf("重读后提醒分类不对：%+v", s2.Reminders)
+	}
+	// 删分类：该分类下的提醒回默认
+	cats = s2.getCategories()
+	cats = cats[:len(cats)-1]
+	s2.saveCategories(cats)
+	for i := range s2.Reminders {
+		if s2.Reminders[i].Category == "c1" {
+			s2.Reminders[i].Category = ""
+		}
+	}
+	if err := s2.save(); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	s3 := newStore(dir)
+	if len(s3.getCategories()) != 4 {
+		t.Errorf("删分类后应剩 4 类，实际 %d", len(s3.getCategories()))
+	}
+	if s3.Reminders[0].Category != "" {
+		t.Errorf("删分类后提醒应回未分类，实际 %q", s3.Reminders[0].Category)
+	}
+	// 默认分类也能删：挂在默认分类下的提醒回到未分类，默认分类不再出现
+	s3.Reminders = append(s3.Reminders, Reminder{ID: 3, Title: "默认分类里的", Category: "default", Rtype: "daily", Rtime: "09:00", Enabled: true})
+	if msg := s3.deleteCategoryLocked("default"); msg != "" {
+		t.Fatalf("删默认分类应成功：%s", msg)
+	}
+	if err := s3.save(); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	s4 := newStore(dir)
+	for _, c := range s4.getCategories() {
+		if c.ID == "default" {
+			t.Errorf("默认分类删掉后不应再出现")
+		}
+	}
+	if s4.Reminders[2].Category != "" {
+		t.Errorf("删默认分类后提醒应回未分类，实际 %q", s4.Reminders[2].Category)
+	}
+	// 分类全删光：列表保持空，不再补默认分类，未分类提醒只在“全部”里
+	for _, c := range append([]Category{}, s4.getCategories()...) {
+		if msg := s4.deleteCategoryLocked(c.ID); msg != "" {
+			t.Fatalf("删分类 %s 应成功：%s", c.ID, msg)
+		}
+	}
+	if err := s4.save(); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	s5 := newStore(dir)
+	if len(s5.getCategories()) != 0 {
+		t.Errorf("分类全删后应剩 0 类，实际 %+v", s5.getCategories())
+	}
+}
+
+// 节日/节气提醒时间模式：once 只在当天指定时间推一次；fixed 默认两次（前一天 20:00 + 当天 07:00）。
+func TestFestivalTermOnceMode(t *testing.T) {
+	newBarkStore := func(dir string, pushed *[]string) *Store {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var b map[string]string
+			_ = json.NewDecoder(r.Body).Decode(&b)
+			*pushed = append(*pushed, b["body"])
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprint(w, `{"code":200,"message":"success","timestamp":1}`)
+		}))
+		t.Cleanup(srv.Close)
+		s := newStore(dir)
+		s.Settings["push_channel"] = "bark"
+		s.Settings["bark_server"] = srv.URL
+		s.Settings["bark_key"] = "testkey"
+		_ = s.save()
+		return s
+	}
+
+	// once 模式：大雪当天（2026-12-07）09:30 应推 1 条，文案是新格式
+	var pushed []string
+	s := newBarkStore(t.TempDir(), &pushed)
+	s.Settings["festival_term_time_mode"] = "once"
+	s.Settings["festival_term_time"] = "09:00"
+	_ = s.save()
+	if sent := s.checkDueAt(time.Date(2026, 12, 7, 9, 30, 0, 0, time.UTC)); sent != 1 {
+		t.Fatalf("once 模式大雪当天 09:30 应推 1 条，实际 %d 条", sent)
+	}
+	if len(pushed) != 1 || !strings.Contains(pushed[0], "今天是【二十四节气】中的【大雪】") || !strings.Contains(pushed[0], "📌 习俗：") {
+		t.Fatalf("推送文案应为大雪节气新格式，实际 %q", pushed)
+	}
+	// 同一天再跑一次：不应重复推
+	if sent := s.checkDueAt(time.Date(2026, 12, 7, 9, 30, 0, 0, time.UTC)); sent != 0 {
+		t.Errorf("同一天重复跑应推 0 条，实际 %d", sent)
+	}
+	// once 模式 07:30：没有早上 07:00 那一次，应推 0 条
+	s2 := newBarkStore(t.TempDir(), &[]string{})
+	s2.Settings["festival_term_time_mode"] = "once"
+	s2.Settings["festival_term_time"] = "09:00"
+	_ = s2.save()
+	if sent := s2.checkDueAt(time.Date(2026, 12, 7, 7, 30, 0, 0, time.UTC)); sent != 0 {
+		t.Errorf("once 模式大雪当天 07:30 应推 0 条，实际 %d", sent)
+	}
+	// fixed 模式（默认）：大雪当天 07:30 应推早上那 1 条
+	s3 := newBarkStore(t.TempDir(), &[]string{})
+	if sent := s3.checkDueAt(time.Date(2026, 12, 7, 7, 30, 0, 0, time.UTC)); sent != 1 {
+		t.Errorf("fixed 模式大雪当天 07:30 应推 1 条，实际 %d", sent)
+	}
+	// fixed 模式：前一天 20:30 应推前一天晚上那 1 条（明天是……）
+	s4 := newBarkStore(t.TempDir(), &[]string{})
+	if sent := s4.checkDueAt(time.Date(2026, 12, 6, 20, 30, 0, 0, time.UTC)); sent != 1 {
+		t.Errorf("fixed 模式大雪前一天 20:30 应推 1 条，实际 %d", sent)
+	}
+}
+
+// 两次提醒的两个时间都能改：前一天 19:00、当天 08:00 时，
+// 前一天 19:30 推前一天那条，当天 08:30 推当天那条，当天 07:30 不推。
+func TestFestivalTermCustomTimes(t *testing.T) {
+	var pushed []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var b map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&b)
+		pushed = append(pushed, b["body"])
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"code":200,"message":"success","timestamp":1}`)
+	}))
+	defer srv.Close()
+
+	s := newStore(t.TempDir())
+	s.Settings["push_channel"] = "bark"
+	s.Settings["bark_server"] = srv.URL
+	s.Settings["bark_key"] = "testkey"
+	s.Settings["festival_term_eve_time"] = "19:00"
+	s.Settings["festival_term_morning_time"] = "08:00"
+	_ = s.save()
+
+	if sent := s.checkDueAt(time.Date(2026, 12, 6, 19, 30, 0, 0, time.UTC)); sent != 1 {
+		t.Fatalf("前一天 19:30 应推前一天那 1 条，实际 %d 条", sent)
+	}
+	if !strings.Contains(pushed[0], "明天是【二十四节气】中的【大雪】") {
+		t.Fatalf("前一天文案应为“明天是……大雪”，实际 %q", pushed[0])
+	}
+	if sent := s.checkDueAt(time.Date(2026, 12, 7, 8, 30, 0, 0, time.UTC)); sent != 1 {
+		t.Fatalf("当天 08:30 应推当天那 1 条，实际 %d 条", sent)
+	}
+	// 当天 07:30：早上那次改到 08:00 了，应推 0 条
+	s2 := newStore(t.TempDir())
+	s2.Settings["push_channel"] = "bark"
+	s2.Settings["bark_server"] = srv.URL
+	s2.Settings["bark_key"] = "testkey"
+	s2.Settings["festival_term_eve_time"] = "19:00"
+	s2.Settings["festival_term_morning_time"] = "08:00"
+	_ = s2.save()
+	if sent := s2.checkDueAt(time.Date(2026, 12, 7, 7, 30, 0, 0, time.UTC)); sent != 0 {
+		t.Errorf("当天 07:30 应推 0 条（早上已改到 08:00），实际 %d", sent)
 	}
 }
