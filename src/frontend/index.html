@@ -1364,7 +1364,7 @@
     </div>
 
     <!-- 页脚版本号：随 manifest 版本一起改 -->
-    <div class="app-version">v1.0.13</div>
+    <div class="app-version">v1.0.14</div>
 
     <div class="cal-tooltip" id="calTooltip" hidden></div>
     <div class="inline-confirm-mask" id="monthEndMask" hidden>
@@ -2237,7 +2237,9 @@
 
         // 飞牛内嵌窗口：把整页按比例缩小到刚好放进窗口，默认展示全页面、不滚动。
         // 只在挂在网关子路径时启用（公开站根路径保持正常滚动）；只缩小不放大，
-        // 下限 0.55，内容再多就允许滚动。只在初始加载、历史数据加载完成、窗口
+        // 下限 0.85，窗口再小也不压得看不清，塞不下就允许滚动（2026-12-15
+        // 用户反馈小窗口整页缩到 0.55 字体太小；窗口够大时缩放为 1 不受影响）。
+        // 只在初始加载、历史数据加载完成、窗口
         // 尺寸变化时适配；用户展开内容后靠滚动查看，不重算缩放。
         var __fitTimer = null, __fitScale = null;
         function fitPage() {
@@ -2246,7 +2248,7 @@
           document.body.style.zoom = "";
           var doc = document.documentElement;
           var scale = Math.min(1, window.innerHeight / doc.scrollHeight, window.innerWidth / doc.scrollWidth);
-          if (scale < 0.55) scale = 0.55;
+          if (scale < 0.85) scale = 0.85;
           if (__fitScale !== null && Math.abs(scale - __fitScale) < 0.005) {
             document.body.style.zoom = prevZoom;
             return;
